@@ -58,6 +58,18 @@ Depuis la carte d’un match planifié disposant de places, un membre peut inscr
 
 ## Stats des joueurs
 
+## Rotation des gardiens
+
+Dans le direct, le premier joueur de chaque équipe est gardien dès le coup d’envoi (🧤). Les deux équipes tournent simultanément dans l’ordre de leur composition, toutes les **5 minutes** par défaut. En cas d’échange de joueurs, le rôle reste attaché à la place dans la composition.
+
+Le délai est modifiable pendant le match, y compris en pause, en minutes entières positives. Le nouveau délai s’applique depuis le dernier changement : s’il est déjà écoulé, la rotation est immédiatement rattrapée. Seul le temps de jeu compte ; les pauses arrêtent le compte à rebours. Le réglage est conservé après rechargement et partagé via Supabase. La réinitialisation du match remet les gardiens au premier joueur en conservant le délai.
+
+Activez et testez l’alarme avec le bouton dans le direct (une interaction sur cette page permet aussi d’activer le son). Le direct doit rester ouvert ; les navigateurs peuvent suspendre le son et les minuteries en arrière-plan ou écran verrouillé. Au retour, les gardiens sont recalculés selon le chronomètre, sans rejouer toutes les alarmes manquées. Un avertissement visible signale un son bloqué.
+
+Pour Supabase, appliquez [`20261109000100_goalkeeper_rotation.sql`](supabase/migrations/20261109000100_goalkeeper_rotation.sql) avant d’utiliser ce réglage sur un projet existant. Le schéma initial inclut cette évolution.
+
+## Stats des joueurs
+
 Chaque joueur possède une fiche distincte par organisation. Elle est créée automatiquement lorsque l’adhésion est marquée comme joueur. Les fiches existantes sont créées lors de l’application de la migration `20261023000700_create_players.sql`.
 
 Le roster affiche la note globale (initialisée à 51) et les compteurs de matchs joués, victoires, nuls, défaites, homme du match, meilleur buteur, meilleur défenseur, meilleur gardien et buts. À la fin d’un match, les compteurs de matchs, résultats, buts et titres de meilleur buteur sont actualisés ; tous les meilleurs buteurs ex æquo obtiennent un titre, sauf si le match n’a aucun but.
