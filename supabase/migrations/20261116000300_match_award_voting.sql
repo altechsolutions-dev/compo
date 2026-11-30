@@ -174,14 +174,14 @@ begin
 end;
 $$;
 
-create table public.match_slot_award_polls (
+create table if not exists public.match_slot_award_polls (
   match_slot_id uuid not null references public.match_slots(id) on delete cascade,
   category text not null check (category in ('butcher', 'missed_chances', 'defender', 'goalkeeper')),
   awarded_at timestamptz,
   primary key (match_slot_id, category)
 );
 
-create table public.match_slot_award_votes (
+create table if not exists public.match_slot_award_votes (
   match_slot_id uuid not null,
   category text not null,
   voter_id uuid not null,

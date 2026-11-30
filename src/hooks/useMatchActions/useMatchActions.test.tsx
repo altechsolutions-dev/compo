@@ -104,6 +104,22 @@ describe("useMatchActions", () => {
     });
     expect(getMatches()[0].goalkeeperRotation).toEqual({
       intervalSeconds: 60, anchorElapsedSeconds: 0, anchorTurn: 0,
+      shortFirstCycle: false,
+    });
+  });
+
+  it("remplace la progression automatique par le délai manuel en démonstration", async () => {
+    const match: MatchSlot = {
+      id: "match-live", date: "2030-06-15", time: "19:30",
+      venue: "Terrain", maxPlayers: 4, attendees: ["a", "b", "c", "d"],
+      status: "paused", elapsedSeconds: 400, teams: [["a", "b"], ["c", "d"]],
+    };
+    const { result, getMatches } = setup([match]);
+    const saved = await act(() => result.current.setGoalkeeperInterval(match.id, 4));
+    expect(saved).toBe(true);
+    expect(getMatches()[0].goalkeeperRotation).toEqual({
+      intervalSeconds: 240, anchorElapsedSeconds: 360, anchorTurn: 2,
+      shortFirstCycle: false,
     });
   });
 
@@ -126,6 +142,43 @@ describe("useMatchActions", () => {
     );
     expect(getMatches()[0]).toEqual(match);
     expect(props.setMatches).not.toHaveBeenCalled();
+  });
+
+  it("partage la désactivation des gardiens via Supabase en conservant la progression", async () => {
+    supabaseState.current = { rpc };
+    const match: MatchSlot = {
+      id: "match-live", date: "2030-06-15", time: "19:30",
+      venue: "Terrain", maxPlayers: 2, attendees: ["a", "b"],
+      status: "paused", elapsedSeconds: 200,
+      goalkeeperRotation: {
+        intervalSeconds: 300, anchorElapsedSeconds: 0, anchorTurn: 0,
+        shortFirstCycle: true,
+      },
+    };
+    const { result, getMatches } = setup([match], { session: {} as Session });
+    const saved = await act(() => result.current.setGoalkeeperEnabled(match.id, false));
+    expect(saved).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("set_match_goalkeeper_enabled", {
+      p_match_id: match.id, p_enabled: false,
+    });
+    expect(getMatches()[0].goalkeeperRotation).toEqual({
+      ...match.goalkeeperRotation, enabled: false,
+    });
+  });
+
+  it("ne désactive pas les gardiens si Supabase refuse le changement", async () => {
+    supabaseState.current = { rpc };
+    rpc.mockResolvedValue({ data: null, error: { message: "Active match attendee required" } });
+    const match: MatchSlot = {
+      id: "match-live", date: "2030-06-15", time: "19:30",
+      venue: "Terrain", maxPlayers: 2, attendees: ["a", "b"], status: "paused",
+    };
+    const { result, props, getMatches } = setup([match], { session: {} as Session });
+    expect(await act(() => result.current.setGoalkeeperEnabled(match.id, false))).toBe(false);
+    expect(getMatches()[0]).toEqual(match);
+    expect(props.setMatchNotice).toHaveBeenCalledWith(
+      "Impossible de modifier la rotation des gardiens : Active match attendee required",
+    );
   });
 
   it("inscrit le joueur courant dans un match de démonstration", async () => {

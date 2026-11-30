@@ -120,6 +120,8 @@ describe("useMatches", () => {
           status: "in_progress",
           started_at: "2030-06-17T19:30:00.000Z",
           elapsed_seconds: 0,
+          goalkeeper_short_first_cycle: true,
+          goalkeeper_rotation_enabled: false,
           team_a: ["user-1"],
           team_b: ["user-2"],
           goals: [],
@@ -146,6 +148,9 @@ describe("useMatches", () => {
       });
       expect(supabaseRpc).toHaveBeenCalledTimes(1);
       expect(result.current.matches[0].createdBy).toBe("user-1");
+      expect(result.current.matches[0].goalkeeperRotation).toMatchObject({
+        shortFirstCycle: true, enabled: false,
+      });
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(59_999);
@@ -156,6 +161,9 @@ describe("useMatches", () => {
         await vi.advanceTimersByTimeAsync(1);
       });
       expect(supabaseRpc).toHaveBeenCalledTimes(2);
+      expect(result.current.matches[0].goalkeeperRotation).toMatchObject({
+        shortFirstCycle: true, enabled: false,
+      });
 
       rerender({ isLiveView: false });
       await act(async () => {

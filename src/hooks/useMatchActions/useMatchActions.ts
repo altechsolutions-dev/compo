@@ -810,6 +810,8 @@ export function useMatchActions({
                   intervalSeconds: item.goalkeeperRotation?.intervalSeconds ?? 300,
                   anchorElapsedSeconds: 0,
                   anchorTurn: 0,
+                  shortFirstCycle: item.goalkeeperRotation?.shortFirstCycle,
+                  enabled: item.goalkeeperRotation?.enabled,
                 },
               }
             : item,
@@ -838,6 +840,7 @@ export function useMatchActions({
     try {
       let rotation = changeGoalkeeperInterval(
         match.goalkeeperRotation, getCurrentElapsedSeconds(match), minutes * 60,
+        match.teams?.[0].length ?? Math.ceil(match.attendees.length / 2),
       );
       if (supabase) {
         if (!session) throw new Error("Votre session a expiré.");
@@ -856,6 +859,8 @@ export function useMatchActions({
           intervalSeconds: row.goalkeeper_interval_seconds,
           anchorElapsedSeconds: row.goalkeeper_anchor_elapsed_seconds,
           anchorTurn: row.goalkeeper_anchor_turn,
+          shortFirstCycle: false,
+          enabled: match.goalkeeperRotation?.enabled,
         };
       }
       setMatches((current) => current.map((item) =>
@@ -865,6 +870,38 @@ export function useMatchActions({
       return true;
     } catch (error) {
       setMatchNotice(`Impossible de modifier le délai des gardiens : ${error instanceof Error ? error.message : "erreur inconnue"}`);
+      return false;
+    }
+  }
+
+  async function setGoalkeeperEnabled(matchId: string, enabled: boolean): Promise<boolean> {
+    const match = matches.find((item) => item.id === matchId);
+    if (!match || !["in_progress", "paused"].includes(match.status ?? "")) {
+      setMatchNotice("La rotation des gardiens ne peut être modifiée que pendant un match actif.");
+      return false;
+    }
+    try {
+      if (supabase) {
+        if (!session) throw new Error("Votre session a expiré.");
+        const { error } = await supabase.rpc("set_match_goalkeeper_enabled", {
+          p_match_id: matchId,
+          p_enabled: enabled,
+        });
+        if (error) throw new Error(error.message);
+      }
+      setMatches((current) => current.map((item) =>
+        item.id === matchId ? {
+          ...item,
+          goalkeeperRotation: {
+            intervalSeconds: 300, anchorElapsedSeconds: 0, anchorTurn: 0,
+            ...item.goalkeeperRotation, enabled,
+          },
+        } : item,
+      ));
+      setMatchNotice("");
+      return true;
+    } catch (error) {
+      setMatchNotice(`Impossible de modifier la rotation des gardiens : ${error instanceof Error ? error.message : "erreur inconnue"}`);
       return false;
     }
   }
@@ -1040,5 +1077,6 @@ export function useMatchActions({
     removeGoal,
     swapPlayers,
     setGoalkeeperInterval,
+    setGoalkeeperEnabled,
   };
 }

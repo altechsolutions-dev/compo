@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { MatchSlot } from "../../types";
 import type { WorkspaceRouteContext } from "../WorkspaceLayout/WorkspaceRouteContext";
 import { LiveMatchPage } from "./LiveMatchPage";
+import { GoalkeeperRotationPanel } from "../../components/GoalkeeperRotationPanel/GoalkeeperRotationPanel";
 
 const liveMatch: MatchSlot = {
   id: "match-live",
@@ -49,6 +50,7 @@ function renderLivePage(
     matchNotice,
     onResetMatch: vi.fn().mockResolvedValue(true),
     onSetGoalkeeperInterval: vi.fn().mockResolvedValue(true),
+    onSetGoalkeeperEnabled: vi.fn().mockResolvedValue(true),
     onRecordGoal: vi.fn(),
     onRemoveGoal: vi.fn(),
     onStartMatch: vi.fn(),
@@ -69,7 +71,9 @@ function renderLivePage(
 }
 
 describe("LiveMatchPage", () => {
-  it("joue un sifflet à attaque immédiate avec un trille rapide et un arrêt net", async () => {
+  it("joue automatiquement le sifflet au changement sans bouton de test", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-06-15T19:32:59.000Z"));
     const oscillators: {
       frequency: {
         value: number;
@@ -123,14 +127,11 @@ describe("LiveMatchPage", () => {
     vi.stubGlobal("AudioContext", vi.fn(function () { return audio; }));
     const { unmount } = renderLivePage();
     try {
-      fireEvent.click(screen.getByText("Réglages des gardiens"));
-      fireEvent.click(
-        screen.getByRole("button", { name: "Activer et tester le sifflet" }),
-      );
-      await waitFor(() => expect(oscillators).toHaveLength(2));
-      expect(
-        screen.getByRole("button", { name: "Tester le sifflet" }),
-      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /sifflet/i, hidden: true })).not.toBeInTheDocument();
+      await act(async () => { fireEvent.pointerDown(document); });
+      expect(oscillators).toHaveLength(0);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(oscillators).toHaveLength(2);
       expect(gains).toHaveLength(2);
       expect(gains[0].gain.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
         0.2, 10,
@@ -139,17 +140,17 @@ describe("LiveMatchPage", () => {
       const [whistle, trill] = oscillators;
       expect(whistle.type).toBe("triangle");
       expect(whistle.frequency.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
-        1800, 10,
+        2650, 10,
       );
       expect(
         whistle.frequency.exponentialRampToValueAtTime,
       ).not.toHaveBeenCalled();
       expect(trill.type).toBe("sine");
       expect(trill.frequency.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
-        45, 10,
+        85, 10,
       );
       expect(gains[1].gain.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
-        0.1, 10,
+        0.3, 10,
       );
       expect(whistle.connect).toHaveBeenCalledWith(gains[0]);
       expect(trill.connect).toHaveBeenCalledWith(gains[1]);
@@ -157,7 +158,7 @@ describe("LiveMatchPage", () => {
       expect(gains[0].connect).toHaveBeenCalledWith(audio.destination);
       for (const oscillator of oscillators) {
         expect(oscillator.start).toHaveBeenCalledExactlyOnceWith(10);
-        expect(oscillator.stop).toHaveBeenCalledExactlyOnceWith(11.2);
+        expect(oscillator.stop).toHaveBeenCalledExactlyOnceWith(11);
       }
       expect(gains[0].disconnect).not.toHaveBeenCalled();
       expect(gains[1].disconnect).not.toHaveBeenCalled();
@@ -170,8 +171,102 @@ describe("LiveMatchPage", () => {
     } finally {
       unmount();
       vi.unstubAllGlobals();
+      vi.useRealTimers();
     }
     expect(audio.close).toHaveBeenCalledOnce();
+  });
+
+  it("permet de désactiver la rotation depuis les réglages", async () => {
+    const { context } = renderLivePage();
+    fireEvent.click(screen.getByText("Réglages des gardiens"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Activer la rotation des gardiens" }));
+    await waitFor(() =>
+      expect(context.onSetGoalkeeperEnabled).toHaveBeenCalledWith("match-live", false),
+    );
+  });
+
+  it("ferme le son à la désactivation et ne rejoue pas les changements manqués à la réactivation", async () => {
+    const createOscillator = vi.fn(() => ({
+      type: "sine",
+      frequency: { setValueAtTime: vi.fn() },
+      connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(),
+      onended: null,
+    }));
+    const audio = {
+      state: "running", currentTime: 0, destination: {},
+      resume: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
+      createOscillator,
+      createGain: () => ({
+        gain: { setValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn(),
+      }),
+    };
+    vi.stubGlobal("AudioContext", vi.fn(function () { return audio; }));
+    const panel = (elapsedSeconds: number, enabled: boolean) => (
+      <GoalkeeperRotationPanel
+        match={{
+          ...liveMatch,
+          goalkeeperRotation: {
+            intervalSeconds: 300, anchorElapsedSeconds: 0, anchorTurn: 0, enabled,
+          },
+        }}
+        elapsedSeconds={elapsedSeconds}
+        onSetInterval={vi.fn()}
+        onSetEnabled={vi.fn()}
+      />
+    );
+    const { rerender, unmount } = render(panel(0, true));
+    try {
+      await act(async () => { fireEvent.pointerDown(document); });
+      rerender(panel(180, true));
+      expect(createOscillator).toHaveBeenCalledTimes(2);
+      rerender(panel(181, false));
+      expect(audio.close).toHaveBeenCalledOnce();
+      rerender(panel(800, false));
+      fireEvent.pointerDown(document);
+      expect(audio.resume).toHaveBeenCalledOnce();
+      rerender(panel(800, true));
+      expect(createOscillator).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("Changement de gardiens !")).not.toBeInTheDocument();
+      await act(async () => { fireEvent.pointerDown(document); });
+      rerender(panel(1080, true));
+      expect(createOscillator).toHaveBeenCalledTimes(4);
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("masque les gardiens, le décompte et le sifflet lorsque la rotation est désactivée", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-06-15T19:32:59.000Z"));
+    const createAudio = vi.fn();
+    vi.stubGlobal("AudioContext", createAudio);
+    const { context, unmount } = renderLivePage({
+      ...liveMatch,
+      goalkeeperRotation: {
+        intervalSeconds: 300, anchorElapsedSeconds: 0, anchorTurn: 0, enabled: false,
+      },
+    });
+    try {
+      const score = within(screen.getByRole("region", { name: "Score du match" }));
+      expect(score.queryByText("Lucas Martin")).not.toBeInTheDocument();
+      expect(score.queryByText("Théo Bernard")).not.toBeInTheDocument();
+      expect(screen.queryByText(/Prochain changement/)).not.toBeInTheDocument();
+      fireEvent.pointerDown(document);
+      act(() => vi.advanceTimersByTime(600_000));
+      expect(createAudio).not.toHaveBeenCalled();
+      expect(screen.queryByText("Changement de gardiens !")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText("Réglages des gardiens"));
+      expect(screen.queryByLabelText("Changer toutes les")).not.toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Activer la rotation des gardiens" })).not.toBeChecked();
+      fireEvent.click(screen.getByRole("checkbox", { name: "Activer la rotation des gardiens" }));
+      expect(context.onSetGoalkeeperEnabled).toHaveBeenCalledWith("match-live", true);
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it("garde les réglages repliés et permet de modifier le délai en les ouvrant", async () => {
@@ -192,7 +287,7 @@ describe("LiveMatchPage", () => {
 
   it("actualise les deux gardiens dans le score à chaque rotation", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2030-06-15T19:34:59.000Z"));
+    vi.setSystemTime(new Date("2030-06-15T19:32:59.000Z"));
     const { unmount } = renderLivePage({
       ...liveMatch,
       attendees: ["lucas", "sam", "theo", "alex"],
@@ -203,14 +298,24 @@ describe("LiveMatchPage", () => {
       const score = within(screen.getByRole("region", { name: "Score du match" }));
       expect(score.getByText("Lucas Martin")).toBeInTheDocument();
       expect(score.getByText("Théo Bernard")).toBeInTheDocument();
+      expect(screen.getByText("0:01")).toBeInTheDocument();
+      expect(screen.getByLabelText("Changer toutes les")).toHaveValue(3);
       act(() => vi.advanceTimersByTime(1000));
       expect(score.getByText("Sam")).toBeInTheDocument();
       expect(score.getByText("Alex")).toBeInTheDocument();
       expect(score.queryByText("Lucas Martin")).not.toBeInTheDocument();
       expect(score.queryByText("Théo Bernard")).not.toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(300_000));
+      act(() => vi.advanceTimersByTime(180_000));
       expect(score.getByText("Lucas Martin")).toBeInTheDocument();
       expect(score.getByText("Théo Bernard")).toBeInTheDocument();
+      expect(screen.getByText("5:00")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Réglages des gardiens"));
+      expect(screen.getByLabelText("Changer toutes les")).toHaveValue(5);
+      act(() => vi.advanceTimersByTime(299_000));
+      expect(score.getByText("Lucas Martin")).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1000));
+      expect(score.getByText("Sam")).toBeInTheDocument();
+      expect(score.getByText("Alex")).toBeInTheDocument();
     } finally {
       unmount();
       vi.useRealTimers();

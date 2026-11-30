@@ -451,6 +451,7 @@ export function WorkspaceLayout() {
     removeGoal,
     swapPlayers,
     setGoalkeeperInterval,
+    setGoalkeeperEnabled,
   } = useMatchActions({
     matches,
     setMatches,
@@ -689,6 +690,7 @@ export function WorkspaceLayout() {
     },
     onResetMatch: (matchId) => resetMatch(matchId),
     onSetGoalkeeperInterval: (matchId, minutes) => setGoalkeeperInterval(matchId, minutes),
+    onSetGoalkeeperEnabled: (matchId, enabled) => setGoalkeeperEnabled(matchId, enabled),
     onRecordGoal: (matchId, scorerId) => void recordGoal(matchId, scorerId),
     onRemoveGoal: (matchId, goalId) => void removeGoal(matchId, goalId),
     manOfTheMatchPoll,

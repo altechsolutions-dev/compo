@@ -9,14 +9,24 @@ export const defaultGoalkeeperRotation: GoalkeeperRotation = {
 export function getGoalkeeperRotation(
   rotation: GoalkeeperRotation = defaultGoalkeeperRotation,
   elapsedSeconds: number,
+  teamSize: number,
 ) {
   const elapsed = Math.max(0, elapsedSeconds - rotation.anchorElapsedSeconds);
-  const completedTurns = Math.floor(elapsed / rotation.intervalSeconds);
+  const firstCycleTurns = rotation.shortFirstCycle !== false
+    ? Math.max(0, teamSize - rotation.anchorTurn)
+    : 0;
+  const firstCycleSeconds = firstCycleTurns * 180;
+  const inFirstCycle = elapsed < firstCycleSeconds;
+  const intervalSeconds = inFirstCycle ? 180 : rotation.intervalSeconds;
+  const phaseElapsed = inFirstCycle ? elapsed : elapsed - firstCycleSeconds;
+  const phaseStart = rotation.anchorElapsedSeconds + (inFirstCycle ? 0 : firstCycleSeconds);
+  const completedTurns = Math.floor(phaseElapsed / intervalSeconds);
   return {
-    turn: rotation.anchorTurn + completedTurns,
-    lastChangeSeconds:
-      rotation.anchorElapsedSeconds + completedTurns * rotation.intervalSeconds,
-    remainingSeconds: rotation.intervalSeconds - (elapsed % rotation.intervalSeconds),
+    turn: rotation.anchorTurn + (inFirstCycle ? 0 : firstCycleTurns) + completedTurns,
+    lastChangeSeconds: phaseStart + completedTurns * intervalSeconds,
+    remainingSeconds: intervalSeconds - (phaseElapsed % intervalSeconds),
+    intervalSeconds,
+    inFirstCycle,
   };
 }
 
@@ -24,12 +34,15 @@ export function changeGoalkeeperInterval(
   rotation: GoalkeeperRotation | undefined,
   elapsedSeconds: number,
   intervalSeconds: number,
+  teamSize: number,
 ): GoalkeeperRotation {
-  const current = getGoalkeeperRotation(rotation, elapsedSeconds);
+  const current = getGoalkeeperRotation(rotation, elapsedSeconds, teamSize);
   return {
     intervalSeconds,
     anchorElapsedSeconds: current.lastChangeSeconds,
     anchorTurn: current.turn,
+    shortFirstCycle: false,
+    enabled: rotation?.enabled,
   };
 }
 

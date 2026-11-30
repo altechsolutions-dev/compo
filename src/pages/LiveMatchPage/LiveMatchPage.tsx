@@ -366,9 +366,10 @@ export function LiveMatchPage({
   const [isLandscape, setIsLandscape] = useState(
     () => window.matchMedia?.("(orientation: landscape)").matches ?? false,
   );
-  const goalkeeperIds = getGoalkeeperIds(
-    teams, getGoalkeeperRotation(match?.goalkeeperRotation, elapsedSeconds).turn,
-  );
+  const goalkeeperEnabled = match?.goalkeeperRotation?.enabled !== false;
+  const goalkeeperIds = goalkeeperEnabled ? getGoalkeeperIds(
+    teams, getGoalkeeperRotation(match?.goalkeeperRotation, elapsedSeconds, teams[0].length).turn,
+  ) : [undefined, undefined];
   const [undoClock, setUndoClock] = useState(() => Date.now());
   const [goalPickerOpen, setGoalPickerOpen] = useState(false);
   const [goalPickerTeam, setGoalPickerTeam] = useState<0 | 1 | null>(null);
@@ -983,7 +984,7 @@ export function LiveMatchPage({
           goals={goals}
           elapsedSeconds={elapsedSeconds}
           status={isLive ? "in_progress" : isPaused ? "paused" : "finished"}
-          goalkeeperNames={canRecordActions ? [
+          goalkeeperNames={canRecordActions && goalkeeperEnabled ? [
             context.playerNames[goalkeeperIds[0] ?? ""] ?? "Joueur",
             context.playerNames[goalkeeperIds[1] ?? ""] ?? "Joueur",
           ] : undefined}
@@ -1003,6 +1004,7 @@ export function LiveMatchPage({
           match={match}
           elapsedSeconds={elapsedSeconds}
           onSetInterval={context.onSetGoalkeeperInterval}
+          onSetEnabled={context.onSetGoalkeeperEnabled}
         />
       )}
 

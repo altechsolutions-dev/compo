@@ -19,6 +19,8 @@ export type GoalkeeperRotation = {
   intervalSeconds: number;
   anchorElapsedSeconds: number;
   anchorTurn: number;
+  shortFirstCycle?: boolean;
+  enabled?: boolean;
 };
 
 export type MatchStateAction = "pause" | "resume" | "finish";

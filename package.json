@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "supabase:update": "supabase db push && supabase functions deploy"
+    "supabase:update": "supabase db push --include-all && supabase functions deploy"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

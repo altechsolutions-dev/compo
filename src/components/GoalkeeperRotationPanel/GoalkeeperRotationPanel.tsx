@@ -41,12 +41,21 @@ export function GoalkeeperRotationPanel({
   match,
   elapsedSeconds,
   onSetInterval,
+  onSetEnabled,
 }: {
   match: MatchSlot;
   elapsedSeconds: number;
   onSetInterval: (matchId: string, minutes: number) => Promise<boolean>;
+  onSetEnabled: (matchId: string, enabled: boolean) => Promise<boolean>;
 }) {
-  const intervalSeconds = match.goalkeeperRotation?.intervalSeconds ?? 300;
+  const enabled = match.goalkeeperRotation?.enabled !== false;
+  const teamSize = match.teams?.[0].length ?? Math.ceil(match.attendees.length / 2);
+  const rotation = getGoalkeeperRotation(
+    match.goalkeeperRotation,
+    elapsedSeconds,
+    teamSize,
+  );
+  const intervalSeconds = rotation.intervalSeconds;
   const [minutes, setMinutes] = useState(String(intervalSeconds / 60));
   const [isSaving, setIsSaving] = useState(false);
   const [soundReady, setSoundReady] = useState(false);
@@ -54,21 +63,19 @@ export function GoalkeeperRotationPanel({
   const [changed, setChanged] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const mountedRef = useRef(false);
-  const rotation = getGoalkeeperRotation(
-    match.goalkeeperRotation,
-    elapsedSeconds,
-  );
   const previousTurn = useRef({
     matchId: match.id,
+    enabled,
     turn: getGoalkeeperRotation(
       match.goalkeeperRotation,
       getCurrentMatchSeconds(match),
+      teamSize,
     ).turn,
   });
 
   useEffect(() => setMinutes(String(intervalSeconds / 60)), [intervalSeconds]);
 
-  const activateSound = useCallback(async (test = false) => {
+  const activateSound = useCallback(async () => {
     try {
       if (!window.AudioContext)
         throw new Error("Ce navigateur ne prend pas en charge le sifflet.");
@@ -78,14 +85,13 @@ export function GoalkeeperRotationPanel({
         if (mountedRef.current) setSoundReady(context.state === "running");
       };
       await context.resume();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || audioRef.current !== context) return;
       if (context.state !== "running")
         throw new Error(
-          "Le navigateur a bloqué le son. Réessayez avec le bouton.",
+          "Le navigateur a bloqué le son. Touchez la page pour réessayer.",
         );
       setSoundReady(true);
       setAudioNotice("");
-      if (test) soundWhistle(context);
     } catch (error) {
       if (mountedRef.current) {
         setAudioNotice(
@@ -98,10 +104,15 @@ export function GoalkeeperRotationPanel({
   }, []);
 
   useEffect(() => {
+    setSoundReady(false);
+    setAudioNotice("");
+    if (!enabled) return;
     mountedRef.current = true;
-    const unlock = () => void activateSound();
-    document.addEventListener("pointerdown", unlock, { once: true });
-    document.addEventListener("keydown", unlock, { once: true });
+    const unlock = () => {
+      if (audioRef.current?.state !== "running") void activateSound();
+    };
+    document.addEventListener("pointerdown", unlock);
+    document.addEventListener("keydown", unlock);
     return () => {
       mountedRef.current = false;
       document.removeEventListener("pointerdown", unlock);
@@ -117,12 +128,12 @@ export function GoalkeeperRotationPanel({
           );
       }
     };
-  }, [activateSound]);
+  }, [activateSound, enabled]);
 
   useEffect(() => {
     const previous = previousTurn.current;
-    previousTurn.current = { matchId: match.id, turn: rotation.turn };
-    if (previous.matchId !== match.id) {
+    previousTurn.current = { matchId: match.id, turn: rotation.turn, enabled };
+    if (previous.matchId !== match.id || !enabled || !previous.enabled) {
       setChanged(false);
       return;
     }
@@ -132,7 +143,7 @@ export function GoalkeeperRotationPanel({
     const context = audioRef.current;
     if (!context || context.state !== "running") {
       setAudioNotice(
-        "Changement de gardiens : le sifflet n’est pas actif. Activez-le pour les prochains changements.",
+        "Changement de gardiens : le sifflet n’est pas actif. Touchez la page pour l’activer.",
       );
       return;
     }
@@ -143,7 +154,7 @@ export function GoalkeeperRotationPanel({
         `Impossible de jouer le sifflet : ${error instanceof Error ? error.message : "erreur inconnue"}`,
       );
     }
-  }, [match.id, match.status, rotation.turn]);
+  }, [match.id, match.status, rotation.turn, enabled]);
 
   const remaining = rotation.remainingSeconds;
   return (
@@ -154,68 +165,94 @@ export function GoalkeeperRotationPanel({
       <details>
         <summary className="cursor-pointer">
           <span className="font-bold">Réglages des gardiens</span>
-          <span className="ml-2 text-(--text-secondary)">
-            {match.status === "paused" ? "En pause · " : ""}Prochain changement
-            dans{" "}
-            <span className="font-mono tabular-nums">
-              {Math.floor(remaining / 60)}:
-              {String(remaining % 60).padStart(2, "0")}
+          {!enabled && <span className="ml-2">Rotation désactivée</span>}
+          {enabled && (
+            <span className="ml-2 text-(--text-secondary)">
+              {match.status === "paused" ? "En pause · " : ""}Prochain changement
+              dans{" "}
+              <span className="font-mono tabular-nums">
+                {Math.floor(remaining / 60)}:
+                {String(remaining % 60).padStart(2, "0")}
+              </span>
             </span>
-          </span>
+          )}
         </summary>
-        <form
-          className="mt-3 flex flex-wrap items-center gap-2"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (isSaving) return;
-            setIsSaving(true);
-            try {
-              await onSetInterval(match.id, Number(minutes));
-            } finally {
-              setIsSaving(false);
-            }
-          }}
-        >
-          <label htmlFor="goalkeeper-interval">Changer toutes les</label>
+        <label className="mt-3 flex cursor-pointer items-center gap-2">
           <input
-            id="goalkeeper-interval"
-            type="number"
-            min="1"
-            step="1"
-            required
-            value={minutes}
-            onChange={(event) => setMinutes(event.target.value)}
-            className="min-h-10 w-18 rounded-md border border-(--line) bg-(--bg-elevated) px-2 text-(--text-primary)"
-          />
-          <span>minutes</span>
-          <button
-            type="submit"
+            type="checkbox"
+            checked={enabled}
             disabled={isSaving}
-            className="min-h-10 cursor-pointer rounded-md border border-(--line) bg-(--bg-elevated) px-3 disabled:opacity-45"
-          >
-            {isSaving ? "Enregistrement…" : "Appliquer"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void activateSound(true)}
-            className="min-h-10 cursor-pointer rounded-md border border-(--line) bg-(--bg-elevated) px-3"
-          >
-            {soundReady ? "Tester le sifflet" : "Activer et tester le sifflet"}
-          </button>
-        </form>
-        {!soundReady && !audioNotice && (
+            onChange={async (event) => {
+              const nextEnabled = event.target.checked;
+              setIsSaving(true);
+              try {
+                await onSetEnabled(match.id, nextEnabled);
+              } finally {
+                setIsSaving(false);
+              }
+            }}
+          />
+          Activer la rotation des gardiens
+        </label>
+        {!enabled && (
           <p className="mb-0 text-(--text-secondary)">
-            Activez le sifflet et gardez le direct ouvert pour entendre les
-            prochains changements.
+            Rotation, indications et sifflet désactivés. Une réactivation suit le chronomètre du match.
+          </p>
+        )}
+        {enabled && match.goalkeeperRotation?.shortFirstCycle !== false && (
+          <p className="mb-0 text-(--text-secondary)">
+            Premier tour : 3 minutes par gardien, puis 5 minutes.
+            Un réglage manuel remplace cette progression.
+          </p>
+        )}
+        {enabled && (
+          <form
+            className="mt-3 flex flex-wrap items-center gap-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (isSaving) return;
+              setIsSaving(true);
+              try {
+                await onSetInterval(match.id, Number(minutes));
+              } finally {
+                setIsSaving(false);
+              }
+            }}
+          >
+            <label htmlFor="goalkeeper-interval">Changer toutes les</label>
+            <input
+              id="goalkeeper-interval"
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
+              className="min-h-10 w-18 rounded-md border border-(--line) bg-(--bg-elevated) px-2 text-(--text-primary)"
+            />
+            <span>minutes</span>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="min-h-10 cursor-pointer rounded-md border border-(--line) bg-(--bg-elevated) px-3 disabled:opacity-45"
+            >
+              {isSaving ? "Enregistrement…" : "Appliquer"}
+            </button>
+          </form>
+        )}
+        {enabled && !soundReady && !audioNotice && (
+          <p className="mb-0 text-(--text-secondary)">
+            Touchez la page pour activer le sifflet et gardez le direct ouvert
+            pour entendre les prochains changements.
           </p>
         )}
       </details>
       <div aria-live="polite" aria-atomic="true" role="status">
-        {changed && (
+        {enabled && changed && (
           <p className="mb-0 font-semibold">Changement de gardiens !</p>
         )}
       </div>
-      {audioNotice && (
+      {enabled && audioNotice && (
         <p className="mb-0 text-(--team-a-red)" role="alert">
           {audioNotice}
         </p>

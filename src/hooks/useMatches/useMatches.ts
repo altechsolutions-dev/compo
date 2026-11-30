@@ -22,6 +22,8 @@ type MatchSlotRow = {
   goalkeeper_interval_seconds?: number;
   goalkeeper_anchor_elapsed_seconds?: number;
   goalkeeper_anchor_turn?: number;
+  goalkeeper_short_first_cycle?: boolean;
+  goalkeeper_rotation_enabled?: boolean;
   team_a?: string[] | null;
   team_b?: string[] | null;
   goals?: {
@@ -96,6 +98,8 @@ export function useMatches({
                 intervalSeconds: row.goalkeeper_interval_seconds ?? 300,
                 anchorElapsedSeconds: row.goalkeeper_anchor_elapsed_seconds ?? 0,
                 anchorTurn: row.goalkeeper_anchor_turn ?? 0,
+                shortFirstCycle: row.goalkeeper_short_first_cycle,
+                enabled: row.goalkeeper_rotation_enabled,
               },
               teams:
                 row.team_a && row.team_b ? [row.team_a, row.team_b] : undefined,
@@ -151,6 +155,8 @@ export function useMatches({
                   intervalSeconds: row.goalkeeper_interval_seconds ?? 300,
                   anchorElapsedSeconds: row.goalkeeper_anchor_elapsed_seconds ?? 0,
                   anchorTurn: row.goalkeeper_anchor_turn ?? 0,
+                  shortFirstCycle: row.goalkeeper_short_first_cycle,
+                  enabled: row.goalkeeper_rotation_enabled,
                 },
                 teams:
                   row.team_a && row.team_b
