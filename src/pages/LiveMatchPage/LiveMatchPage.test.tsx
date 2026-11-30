@@ -69,9 +69,13 @@ function renderLivePage(
 }
 
 describe("LiveMatchPage", () => {
-  it("joue un seul coup de corne au test et libère les nœuds sonores après sa fin", async () => {
+  it("joue un sifflet à attaque immédiate avec un trille rapide et un arrêt net", async () => {
     const oscillators: {
-      frequency: { value: number };
+      frequency: {
+        value: number;
+        setValueAtTime: ReturnType<typeof vi.fn>;
+        exponentialRampToValueAtTime: ReturnType<typeof vi.fn>;
+      };
       type: string;
       connect: ReturnType<typeof vi.fn>;
       disconnect: ReturnType<typeof vi.fn>;
@@ -84,9 +88,9 @@ describe("LiveMatchPage", () => {
         setValueAtTime: ReturnType<typeof vi.fn>;
         linearRampToValueAtTime: ReturnType<typeof vi.fn>;
       };
+      connect: ReturnType<typeof vi.fn>;
       disconnect: ReturnType<typeof vi.fn>;
     }[] = [];
-    const filters: { disconnect: ReturnType<typeof vi.fn> }[] = [];
     const audio = {
       currentTime: 10,
       state: "running",
@@ -95,7 +99,12 @@ describe("LiveMatchPage", () => {
       close: vi.fn().mockResolvedValue(undefined),
       createOscillator: () => {
         const oscillator = {
-          frequency: { value: 0 }, type: "sine", connect: vi.fn(),
+          frequency: {
+            value: 0,
+            setValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+          },
+          type: "sine", connect: vi.fn(),
           disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(),
           onended: null as (() => void) | null,
         };
@@ -110,39 +119,54 @@ describe("LiveMatchPage", () => {
         gains.push(gain);
         return gain;
       },
-      createBiquadFilter: () => {
-        const filter = {
-          type: "", frequency: { value: 0 }, Q: { value: 0 },
-          connect: vi.fn(), disconnect: vi.fn(),
-        };
-        filters.push(filter);
-        return filter;
-      },
     };
     vi.stubGlobal("AudioContext", vi.fn(function () { return audio; }));
     const { unmount } = renderLivePage();
     try {
       fireEvent.click(screen.getByText("Réglages des gardiens"));
-      fireEvent.click(screen.getByRole("button", { name: "Activer et tester l’alarme" }));
-      await waitFor(() => expect(oscillators).toHaveLength(3));
-      expect(screen.getByRole("button", { name: "Tester l’alarme" })).toBeInTheDocument();
-      expect(gains).toHaveLength(1);
-      expect(gains[0].gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.32, 10.06);
-      expect(gains[0].gain.setValueAtTime).toHaveBeenCalledWith(0.32, 11.32);
-      expect(gains[0].gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, 11.5);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Activer et tester le sifflet" }),
+      );
+      await waitFor(() => expect(oscillators).toHaveLength(2));
+      expect(
+        screen.getByRole("button", { name: "Tester le sifflet" }),
+      ).toBeInTheDocument();
+      expect(gains).toHaveLength(2);
+      expect(gains[0].gain.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
+        0.2, 10,
+      );
+      expect(gains[0].gain.linearRampToValueAtTime).not.toHaveBeenCalled();
+      const [whistle, trill] = oscillators;
+      expect(whistle.type).toBe("triangle");
+      expect(whistle.frequency.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
+        1800, 10,
+      );
+      expect(
+        whistle.frequency.exponentialRampToValueAtTime,
+      ).not.toHaveBeenCalled();
+      expect(trill.type).toBe("sine");
+      expect(trill.frequency.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
+        45, 10,
+      );
+      expect(gains[1].gain.setValueAtTime).toHaveBeenCalledExactlyOnceWith(
+        0.1, 10,
+      );
+      expect(whistle.connect).toHaveBeenCalledWith(gains[0]);
+      expect(trill.connect).toHaveBeenCalledWith(gains[1]);
+      expect(gains[1].connect).toHaveBeenCalledWith(gains[0].gain);
+      expect(gains[0].connect).toHaveBeenCalledWith(audio.destination);
       for (const oscillator of oscillators) {
         expect(oscillator.start).toHaveBeenCalledExactlyOnceWith(10);
-        expect(oscillator.stop).toHaveBeenCalledExactlyOnceWith(11.5);
+        expect(oscillator.stop).toHaveBeenCalledExactlyOnceWith(11.2);
       }
       expect(gains[0].disconnect).not.toHaveBeenCalled();
-      oscillators[0].onended?.();
-      expect(oscillators[0].disconnect).toHaveBeenCalledOnce();
-      expect(gains[0].disconnect).not.toHaveBeenCalled();
-      expect(filters[0].disconnect).not.toHaveBeenCalled();
-      oscillators[1].onended?.();
-      oscillators[2].onended?.();
-      expect(filters[0].disconnect).toHaveBeenCalledOnce();
+      expect(gains[1].disconnect).not.toHaveBeenCalled();
+      whistle.onended?.();
+      trill.onended?.();
+      expect(whistle.disconnect).toHaveBeenCalledOnce();
+      expect(trill.disconnect).toHaveBeenCalledOnce();
       expect(gains[0].disconnect).toHaveBeenCalledOnce();
+      expect(gains[1].disconnect).toHaveBeenCalledOnce();
     } finally {
       unmount();
       vi.unstubAllGlobals();

@@ -5,39 +5,36 @@ import {
   getCurrentMatchSeconds,
 } from "../../lib/goalkeeperRotation/goalkeeperRotation";
 
-function soundAlarm(context: AudioContext) {
+function soundWhistle(context: AudioContext) {
   const gain = context.createGain();
-  const filter = context.createBiquadFilter();
+  const oscillator = context.createOscillator();
+  const trill = context.createOscillator();
+  const trillDepth = context.createGain();
   const start = context.currentTime;
-  const end = start + 1.5;
-  filter.type = "lowpass";
-  filter.frequency.value = 1800;
-  filter.Q.value = 0.7;
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(0.5, start + 0.06);
-  gain.gain.setValueAtTime(0.5, end - 0.18);
-  gain.gain.linearRampToValueAtTime(0, end);
-  filter.connect(gain);
+  const end = start + 1;
+  oscillator.type = "triangle";
+  oscillator.frequency.setValueAtTime(2650, start);
+  gain.gain.setValueAtTime(0.2, start);
+  // Rapid amplitude modulation mimics the pea rattling inside a whistle.
+  trill.type = "sine";
+  trill.frequency.setValueAtTime(85, start);
+  trillDepth.gain.setValueAtTime(0.3, start);
+  trill.connect(trillDepth);
+  trillDepth.connect(gain.gain);
+  oscillator.connect(gain);
   gain.connect(context.destination);
-  // Slightly detuned reeds give the horn its rough stadium timbre.
-  const frequencies = [220, 223, 440];
-  let activeOscillators = frequencies.length;
-  for (const frequency of frequencies) {
-    const oscillator = context.createOscillator();
-    oscillator.type = frequency === 440 ? "triangle" : "sawtooth";
-    oscillator.frequency.value = frequency;
-    oscillator.connect(filter);
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      activeOscillators -= 1;
-      if (activeOscillators === 0) {
-        filter.disconnect();
-        gain.disconnect();
-      }
-    };
-    oscillator.start(start);
-    oscillator.stop(end);
-  }
+  oscillator.onended = () => {
+    oscillator.disconnect();
+    gain.disconnect();
+  };
+  trill.onended = () => {
+    trill.disconnect();
+    trillDepth.disconnect();
+  };
+  oscillator.start(start);
+  oscillator.stop(end);
+  trill.start(start);
+  trill.stop(end);
 }
 
 export function GoalkeeperRotationPanel({
@@ -74,9 +71,7 @@ export function GoalkeeperRotationPanel({
   const activateSound = useCallback(async (test = false) => {
     try {
       if (!window.AudioContext)
-        throw new Error(
-          "Ce navigateur ne prend pas en charge l’alarme sonore.",
-        );
+        throw new Error("Ce navigateur ne prend pas en charge le sifflet.");
       const context = audioRef.current ?? new AudioContext();
       audioRef.current = context;
       context.onstatechange = () => {
@@ -90,13 +85,13 @@ export function GoalkeeperRotationPanel({
         );
       setSoundReady(true);
       setAudioNotice("");
-      if (test) soundAlarm(context);
+      if (test) soundWhistle(context);
     } catch (error) {
       if (mountedRef.current) {
         setAudioNotice(
           error instanceof Error
             ? error.message
-            : "Impossible d’activer l’alarme sonore.",
+            : "Impossible d’activer le sifflet.",
         );
       }
     }
@@ -137,15 +132,15 @@ export function GoalkeeperRotationPanel({
     const context = audioRef.current;
     if (!context || context.state !== "running") {
       setAudioNotice(
-        "Changement de gardiens : le son n’est pas actif. Activez l’alarme pour les prochains changements.",
+        "Changement de gardiens : le sifflet n’est pas actif. Activez-le pour les prochains changements.",
       );
       return;
     }
     try {
-      soundAlarm(context);
+      soundWhistle(context);
     } catch (error) {
       setAudioNotice(
-        `Impossible de jouer l’alarme : ${error instanceof Error ? error.message : "erreur inconnue"}`,
+        `Impossible de jouer le sifflet : ${error instanceof Error ? error.message : "erreur inconnue"}`,
       );
     }
   }, [match.id, match.status, rotation.turn]);
@@ -205,12 +200,13 @@ export function GoalkeeperRotationPanel({
             onClick={() => void activateSound(true)}
             className="min-h-10 cursor-pointer rounded-md border border-(--line) bg-(--bg-elevated) px-3"
           >
-            {soundReady ? "Tester l’alarme" : "Activer et tester l’alarme"}
+            {soundReady ? "Tester le sifflet" : "Activer et tester le sifflet"}
           </button>
         </form>
         {!soundReady && !audioNotice && (
           <p className="mb-0 text-(--text-secondary)">
-            Activez le son et gardez le direct ouvert pour entendre l’alarme.
+            Activez le sifflet et gardez le direct ouvert pour entendre les
+            prochains changements.
           </p>
         )}
       </details>
