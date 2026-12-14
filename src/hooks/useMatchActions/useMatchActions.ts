@@ -261,7 +261,11 @@ export function useMatchActions({
       setMatchNotice("Les inscriptions sont fermées pour ce match.");
       return false;
     }
-    if (!organizationMembers.some((member) => member.user_id === playerId)) {
+    if (
+      !organizationMembers.some(
+        (member) => member.user_id === playerId && !member.is_guest,
+      )
+    ) {
       setMatchNotice("Ce joueur ne fait pas partie de l’effectif du club.");
       return false;
     }
