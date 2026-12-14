@@ -127,20 +127,22 @@ export function OrganizationRoster({
                   .map((part) => part[0])
                   .join("")}
               </span>
-              <span className="min-w-0 text-left">
-                <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-(--text-primary)">
-                  {member.display_name}
+              <span className="min-w-0 flex-1 text-left">
+                <span className="flex min-w-0 items-center gap-2">
+                  <strong className="min-w-0 truncate text-sm font-semibold text-(--text-primary)">
+                    {member.display_name}
+                  </strong>
                   {member.user_id === currentUserId && (
-                    <small className="ml-2 text-[10px] font-normal text-(--text-secondary)">
+                    <small className="shrink-0 text-[10px] font-normal text-(--text-secondary)">
                       Vous
                     </small>
                   )}
                   {member.is_guest && (
-                    <small className="ml-2 rounded-sm border border-(--team-b-blue) px-1.5 py-0.5 text-[9px] font-semibold text-(--team-b-blue)">
+                    <small className="shrink-0 rounded-sm border border-(--team-b-blue) px-1.5 py-0.5 text-[9px] font-semibold text-(--team-b-blue)">
                       Invité
                     </small>
                   )}
-                </strong>
+                </span>
                 <span className="mt-1 block text-[10px] text-(--text-secondary)">
                   {member.is_guest
                     ? "Invité"
@@ -150,7 +152,7 @@ export function OrganizationRoster({
                 </span>
               </span>
               <span
-                className="ml-auto text-xs text-(--text-secondary)"
+                className="ml-auto shrink-0 text-xs text-(--text-secondary)"
                 aria-hidden="true"
               >
                 Détails&nbsp;→
