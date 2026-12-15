@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MatchCard } from "./MatchCard";
 import type { MatchSlot } from "../../types";
@@ -164,6 +164,40 @@ describe("MatchCard", () => {
 
     expect(onAddGuest).toHaveBeenCalledWith("Pote de Sam");
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("propose les invités du club non inscrits et réutilise leur identifiant", async () => {
+    const onAddPlayer = vi.fn().mockResolvedValue(true);
+    render(
+      <MatchCard
+        match={baseMatch}
+        isSelected={false}
+        currentAttendeeId="current-player"
+        matchRegistering={false}
+        members={[
+          { user_id: "alex", display_name: "Alex", role: "member", is_guest: true },
+          { user_id: "guest-1", display_name: "Paul", role: "member", is_guest: true },
+          { user_id: "member-1", display_name: "Sam", role: "member" },
+        ]}
+        onOpen={vi.fn()}
+        onRegister={vi.fn()}
+        onAddPlayer={onAddPlayer}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Inscrire un ami" }));
+    expect(screen.getByRole("option", { name: "Paul (Invité)" })).toHaveValue("guest-1");
+    expect(screen.getByRole("option", { name: "Sam" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Alex (Invité)" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Joueur du club"), {
+      target: { value: "guest-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter le joueur du club" }));
+
+    await waitFor(() => {
+      expect(onAddPlayer).toHaveBeenCalledWith("guest-1");
+      expect(screen.queryByLabelText("Joueur du club")).not.toBeInTheDocument();
+    });
   });
 
   it("ouvre les détails du match pour le joueur inscrit", () => {

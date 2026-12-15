@@ -56,6 +56,8 @@ Les créneaux créés par un utilisateur connecté sont enregistrés dans Supaba
 
 Depuis la carte d’un match planifié disposant de places, un membre peut inscrire un joueur de l’effectif du club ou ajouter un invité. Le joueur du club reste lié à son compte et à ses statistiques. Pour cette inscription, appliquez la migration [`20261123000100_add_existing_player_to_match.sql`](supabase/migrations/20261123000100_add_existing_player_to_match.sql) avant de déployer le client.
 
+Les invités enregistrés dans l’effectif sont également proposés dans « Joueur du club », avec la mention « Invité ». Leur inscription réutilise leur fiche et leurs statistiques, sans leur attribuer de compte. Appliquez [`20261215000100_add_club_guest_to_match.sql`](supabase/migrations/20261215000100_add_club_guest_to_match.sql) après la migration des invités persistants pour activer cette inscription.
+
 ## Stats des joueurs
 
 Chaque joueur possède une fiche distincte par organisation. Elle est créée automatiquement lorsque l’adhésion est marquée comme joueur. Les fiches existantes sont créées lors de l’application de la migration `20261023000700_create_players.sql`.

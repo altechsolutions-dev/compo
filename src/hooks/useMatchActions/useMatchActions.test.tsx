@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@supabase/supabase-js";
-import type { MatchSlot } from "../../types";
+import type { MatchSlot, OrganizationMember } from "../../types";
 import { currentPlayerId } from "../../data/currentPlayerId/currentPlayerId";
 import { useMatchActions } from "./useMatchActions";
 
@@ -27,6 +27,7 @@ function setup(
     matchTime: string;
     matchMaxPlayers: number;
     session: Session | null;
+    organizationMembers: OrganizationMember[];
   }> = {},
 ) {
   let currentMatches = matches;
@@ -96,6 +97,59 @@ describe("useMatchActions", () => {
 
     expect(getMatches()[0].attendees).toEqual(["player-1", currentPlayerId]);
   });
+
+  it.each([false, true])(
+    "inscrit un invité du club avec son identité persistante (Supabase : %s)",
+    async (withSupabase) => {
+      const match: MatchSlot = {
+        id: "match-guest",
+        date: "2030-06-15",
+        time: "19:30",
+        venue: "Stade municipal",
+        maxPlayers: 3,
+        attendees: [currentPlayerId, "another-guest"],
+        attendeeNames: { "another-guest": "Lou" },
+        teams: [[currentPlayerId], ["another-guest"]],
+      };
+      if (withSupabase) {
+        supabaseState.current = { rpc };
+        rpc.mockResolvedValueOnce({
+          data: [{
+            attendees: [currentPlayerId, "another-guest", "guest-1"],
+            attendee_names: { "another-guest": "Lou", "guest-1": "Paul" },
+          }],
+          error: null,
+        });
+      }
+      const { result, getMatches } = setup([match], {
+        session: withSupabase ? ({} as Session) : null,
+        organizationMembers: [{
+          user_id: "guest-1",
+          display_name: "Paul",
+          role: "member",
+          is_guest: true,
+        }],
+      });
+
+      await act(async () => {
+        expect(await result.current.addPlayerToMatch(match.id, "guest-1")).toBe(true);
+      });
+
+      expect(getMatches()[0]).toMatchObject({
+        attendees: [currentPlayerId, "another-guest", "guest-1"],
+        attendeeNames: { "another-guest": "Lou", "guest-1": "Paul" },
+        teams: undefined,
+      });
+      if (withSupabase) {
+        expect(rpc).toHaveBeenCalledWith("add_player_to_match", {
+          p_match_id: match.id,
+          p_player_id: "guest-1",
+        });
+      } else {
+        expect(rpc).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   it("permet au joueur de se désister et réinitialise la composition du match prêt", async () => {
     const match: MatchSlot = {

@@ -49,8 +49,7 @@ export function MatchCard({
   const isSignedUp = match.attendees.includes(currentAttendeeId);
   const isFull = match.attendees.length >= match.maxPlayers;
   const availableMembers = members.filter(
-    (member) =>
-      !member.is_guest && !match.attendees.includes(member.user_id),
+    (member) => !match.attendees.includes(member.user_id),
   );
   const isLive = match.status === "in_progress";
   const isRegistrationOpen =
@@ -392,6 +391,7 @@ export function MatchCard({
                       {availableMembers.map((member) => (
                         <option key={member.user_id} value={member.user_id}>
                           {member.display_name}
+                          {member.is_guest ? " (Invité)" : ""}
                         </option>
                       ))}
                     </select>
