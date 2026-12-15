@@ -492,7 +492,6 @@ export function renderMatchDetailsContent({
         <MatchCompositionPanel
           key={`${match.id}-${match.attendees.join(":")}`}
           match={match}
-          canManageGuestLinks={canManageGuestVoteLinks}
           onSaveTeams={onSaveTeams}
           onStartMatch={onStartMatch}
         />

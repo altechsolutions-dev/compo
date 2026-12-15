@@ -11,7 +11,6 @@ import { MatchGoalTotals } from "../../components/MatchGoalTotals/MatchGoalTotal
 import { MatchScoreboard } from "../../components/MatchScoreboard/MatchScoreboard";
 import { MatchAwardVotes } from "../../components/MatchAwardVotes/MatchAwardVotes";
 import { BestScorerIcons } from "../../components/MatchDetails/BestScorerIcons";
-import { MatchCompositionPanel } from "../../components/MatchDetails/MatchCompositionPanel";
 import "../../components/MatchDetails/MatchDetails.css";
 
 type GuestCandidate = {
@@ -57,19 +56,6 @@ function getErrorMessage(error: unknown) {
 }
 
 export function GuestMatchVotePage() {
-  const [params] = useSearchParams();
-  const compositionToken = params.get("composition");
-  if (compositionToken) {
-    return (
-      <main className="mx-auto max-w-5xl p-6 text-(--text-primary)">
-        <MatchCompositionPanel key={compositionToken} guestToken={compositionToken} />
-      </main>
-    );
-  }
-  return <GuestMatchAwardsPage />;
-}
-
-function GuestMatchAwardsPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const [poll, setPoll] = useState<GuestPoll | null>(null);

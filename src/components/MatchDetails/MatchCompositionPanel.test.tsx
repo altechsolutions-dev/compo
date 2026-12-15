@@ -39,7 +39,7 @@ describe("MatchCompositionPanel", () => {
   it("retient la première sans voter et affiche le seuil absolu", async () => {
     render(<MatchCompositionPanel match={match} />);
     expect(await screen.findByText("Composition 1 · Retenue")).toBeInTheDocument();
-    expect(screen.getByText(/doit obtenir 3 voix sur 4 inscrits/)).toBeInTheDocument();
+    expect(screen.getByText(/doit obtenir 3 voix sur 4 joueurs du club inscrits/)).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("get_match_composition", { p_match_id: match.id });
     expect(screen.getByRole("button", { name: "Voter pour la composition 1" })).toHaveAttribute("aria-pressed", "false");
@@ -70,13 +70,16 @@ describe("MatchCompositionPanel", () => {
     expect(screen.getByText("Composition 1 · Retenue")).toBeInTheDocument();
   });
 
-  it("vote pour l’invité identifié par son seul jeton personnel", async () => {
-    render(<MatchCompositionPanel guestToken="personal-token" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Voter pour la composition 2" }));
-    await waitFor(() => expect(rpc).toHaveBeenLastCalledWith("guest_match_composition", {
-      p_token: "personal-token", p_revision: poll.revision, p_choice: 1,
-    }));
-    expect(screen.queryByRole("button", { name: "Lancer le match" })).not.toBeInTheDocument();
+  it("remplace le bloc actuel par deux compositions avec le design existant, sans doublon ni lien invité", async () => {
+    const { container } = render(<MatchCompositionPanel match={match} onStartMatch={vi.fn()} />);
+    await screen.findByText("Composition 1 · Retenue");
+    expect(screen.getAllByRole("heading", { name: /^Composition [12]/ })).toHaveLength(2);
+    expect(screen.queryByRole("heading", { name: "Composition du match" })).not.toBeInTheDocument();
+    expect(container.querySelectorAll(".match-team-player--red")).toHaveLength(4);
+    expect(container.querySelectorAll(".match-team-player--blue")).toHaveLength(4);
+    expect(screen.getAllByRole("button", { name: "Lancer le match" })).toHaveLength(1);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Liens personnels/)).not.toBeInTheDocument();
   });
 
   it("désactive les votes des non-inscrits et des scrutins clos", async () => {
@@ -96,14 +99,16 @@ describe("MatchCompositionPanel", () => {
     expect(screen.queryByRole("button", { name: /Voter pour/ })).not.toBeInTheDocument();
   });
 
-  it("crée un lien propre à l’invité et le rend partageable", async () => {
-    render(<MatchCompositionPanel match={match} canManageGuestLinks />);
-    fireEvent.click(await screen.findByRole("button", { name: "Créer le lien pour Dominique" }));
-    const link = await screen.findByRole("link");
-    const token = new URL(link.getAttribute("href")!).searchParams.get("composition");
-    expect(token).toMatch(/^[a-f0-9]{64}$/);
-    expect(rpc).toHaveBeenLastCalledWith("create_composition_guest_link", {
-      p_match_id: match.id, p_voter_id: "d", p_token: token,
-    });
+  it("conserve l’édition manuelle de la composition retenue sans afficher les anciennes propositions", async () => {
+    const onSaveTeams = vi.fn().mockResolvedValue(true);
+    render(<MatchCompositionPanel match={match} onStartMatch={vi.fn()} onSaveTeams={onSaveTeams} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier la composition" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sélectionner Alex dans l'équipe Rouge" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sélectionner Camille dans l'équipe Bleue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Échanger les joueurs sélectionnés" }));
+    await waitFor(() => expect(onSaveTeams).toHaveBeenCalledWith([["c", "b"], ["a", "d"]]));
+    expect(await screen.findByText("Composition ajustée manuellement : le vote est clos.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Composition [12]/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: /Équipe (Rouge|Bleue)/ })).toHaveLength(2);
   });
 });

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase/supabase";
 import type { MatchSlot } from "../../types";
 import { MatchTeamComposition } from "./MatchTeamComposition";
-import { MatchTeamHeading } from "./MatchTeamDisplay";
 
 type Teams = [string[], string[]];
 export type CompositionPoll = {
@@ -29,14 +28,10 @@ function errorMessage(error: unknown) {
 
 export function MatchCompositionPanel({
   match,
-  guestToken,
-  canManageGuestLinks = false,
   onSaveTeams,
   onStartMatch,
 }: {
-  match?: MatchSlot;
-  guestToken?: string;
-  canManageGuestLinks?: boolean;
+  match: MatchSlot;
   onSaveTeams?: (teams: Teams) => Promise<boolean>;
   onStartMatch?: (teams: Teams) => void;
 }) {
@@ -44,13 +39,9 @@ export function MatchCompositionPanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [guestLinks, setGuestLinks] = useState<{
-    revision: string;
-    urls: Record<string, string>;
-  }>({ revision: "", urls: {} });
   const request = useRef(0);
   const mutating = useRef(false);
-  const matchId = match?.id;
+  const matchId = match.id;
 
   useEffect(() => {
     let active = true;
@@ -59,9 +50,7 @@ export function MatchCompositionPanel({
       if (!supabase || mutating.current) return;
       const currentRequest = ++request.current;
       try {
-        const result = guestToken
-          ? await supabase.rpc("guest_match_composition", { p_token: guestToken })
-          : await supabase.rpc("get_match_composition", { p_match_id: matchId });
+        const result = await supabase.rpc("get_match_composition", { p_match_id: matchId });
         if (!active || currentRequest !== request.current) return;
         if (result.error) throw result.error;
         setPoll(result.data as CompositionPoll | null);
@@ -81,7 +70,7 @@ export function MatchCompositionPanel({
       requestState.current++;
       window.clearInterval(timer);
     };
-  }, [matchId, guestToken]);
+  }, [matchId]);
 
   async function vote(choice: number) {
     if (!supabase || !poll || saving) return;
@@ -90,13 +79,9 @@ export function MatchCompositionPanel({
     setSaving(true);
     setError("");
     try {
-      const result = guestToken
-        ? await supabase.rpc("guest_match_composition", {
-            p_token: guestToken, p_revision: poll.revision, p_choice: choice,
-          })
-        : await supabase.rpc("vote_match_composition", {
-            p_match_id: matchId, p_revision: poll.revision, p_choice: choice,
-          });
+      const result = await supabase.rpc("vote_match_composition", {
+        p_match_id: matchId, p_revision: poll.revision, p_choice: choice,
+      });
       if (result.error) throw result.error;
       if (!result.data) throw new Error("Aucun résultat de vote reçu.");
       if (currentRequest === request.current) setPoll(result.data as CompositionPoll);
@@ -108,29 +93,17 @@ export function MatchCompositionPanel({
     }
   }
 
-  async function createGuestLink(voterId: string) {
-    if (!supabase || !matchId || !poll || saving) return;
+  async function saveTeams(teams: Teams) {
+    if (!onSaveTeams || !poll) return false;
+    mutating.current = true;
+    request.current++;
     setSaving(true);
-    setError("");
     try {
-      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)),
-        (byte) => byte.toString(16).padStart(2, "0")).join("");
-      const { error: linkError } = await supabase.rpc("create_composition_guest_link", {
-        p_match_id: matchId, p_voter_id: voterId, p_token: token,
-      });
-      if (linkError) throw linkError;
-      const url = new URL("/vote", window.location.origin);
-      url.searchParams.set("composition", token);
-      setGuestLinks((current) => ({
-        revision: poll.revision,
-        urls: {
-          ...(current.revision === poll.revision ? current.urls : {}),
-          [voterId]: url.toString(),
-        },
-      }));
-    } catch (linkError) {
-      setError(`Impossible de créer le lien : ${errorMessage(linkError)}`);
+      const saved = await onSaveTeams(teams);
+      if (saved) setPoll({ ...poll, teams, manual: true, closed: true });
+      return saved;
     } finally {
+      mutating.current = false;
       setSaving(false);
     }
   }
@@ -144,104 +117,64 @@ export function MatchCompositionPanel({
         <p role="status">Les compositions ne sont pas encore disponibles.</p>
       ) : (
         <>
-          <h3 className="text-lg font-bold">Composition du match{guestToken ? ` · ${poll.venue}` : ""}</h3>
           {poll.manual ? (
-            <p>Composition ajustée manuellement : le vote est clos.</p>
-          ) : poll.proposals.length === 2 ? (
-            <p className="text-sm text-(--text-secondary)">
-              La composition 2 doit obtenir {Math.floor(poll.eligible / 2) + 1} voix
-              sur {poll.eligible} inscrits pour être retenue. Sinon, la première reste retenue.
-              {poll.closed ? " Le vote est clos." : " Votre vote reste modifiable jusqu’au lancement."}
-            </p>
-          ) : <p>Une seule composition atteint le meilleur équilibre.</p>}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {poll.proposals.map((teams, index) => (
-              <section key={index} className="rounded-md border border-(--line) p-4">
-                <h4 className="mb-3 font-bold">
-                  Composition {index + 1}
-                  {!poll.manual && poll.selected === index ? " · Retenue" : ""}
-                </h4>
-                <div className="grid grid-cols-2 gap-3">
-                  {teams.map((team, teamIndex) => {
-                    const total = team.reduce((sum, id) => sum + poll.scores[id], 0);
-                    return (
-                      <div key={teamIndex}>
-                        <MatchTeamHeading teamIndex={teamIndex === 0 ? 0 : 1} />
-                        <ul className="space-y-1 text-sm">
-                          {team.map((id) => (
-                            <li key={id}>{poll.names[id]} · {poll.scores[id]}</li>
-                          ))}
-                        </ul>
-                        <p className="mt-2 text-xs">
-                          Total : {total} · Moyenne : {(total / team.length).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-                {poll.proposals.length === 2 && (
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <span>{poll.counts[index]} voix</span>
-                    <button
-                      type="button"
-                      aria-pressed={poll.myVote === index}
-                      disabled={saving || poll.closed || !poll.canVote}
-                      className="rounded-md border border-(--line) px-3 py-2 text-sm disabled:opacity-50"
-                      onClick={() => void vote(index)}
-                    >
-                      {poll.myVote === index ? "Votre choix" : `Voter pour la composition ${index + 1}`}
-                    </button>
-                  </div>
-                )}
-              </section>
-            ))}
-          </div>
-          {canManageGuestLinks && match && !poll.closed && poll.proposals.length === 2 && (
-            <div className="space-y-2 text-sm">
-              <h4 className="font-bold">Liens personnels des invités</h4>
-              <p>Chaque lien permet de voter pour un seul invité. Un nouveau lien remplace le précédent.</p>
-              {Object.entries(match.attendeeNames ?? {}).map(([id, name]) => (
-                <div key={id} className="flex flex-wrap items-center gap-2">
-                  <button type="button" disabled={saving} onClick={() => void createGuestLink(id)}>
-                    Créer le lien pour {name}
-                  </button>
-                  {guestLinks.revision === poll.revision && guestLinks.urls[id] && (
-                    <a className="break-all underline" href={guestLinks.urls[id]}>{guestLinks.urls[id]}</a>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          {match && (
+            <MatchTeamComposition
+              key={`${poll.revision}-${JSON.stringify(poll.teams)}`}
+              isFull
+              match={match}
+              teams={poll.teams}
+              playerNames={poll.names}
+              onStartMatch={onStartMatch}
+              onSaveTeams={onSaveTeams ? saveTeams : undefined}
+            >
+              <p className="mt-3 text-xs text-(--text-secondary)">
+                Composition ajustée manuellement : le vote est clos.
+              </p>
+            </MatchTeamComposition>
+          ) : (
             <>
-              {onSaveTeams && !poll.closed && poll.proposals.length === 2 && (
-                <p className="text-sm text-(--text-secondary)">
-                  Un échange manuel de joueurs clôture le vote et conserve votre composition.
+              {poll.proposals.length === 2 ? (
+                <p className="text-xs text-(--text-secondary)">
+                  La composition 2 doit obtenir {Math.floor(poll.eligible / 2) + 1} voix
+                  sur {poll.eligible} joueurs du club inscrits pour être retenue.
+                  Sinon, la première reste retenue.
+                  {poll.closed ? " Le vote est clos." : " Votre vote reste modifiable jusqu’au lancement."}
                 </p>
-              )}
-              <MatchTeamComposition
-                key={`${poll.revision}-${JSON.stringify(poll.teams)}`}
-                isFull
-                match={match}
-                teams={poll.teams}
-                playerNames={poll.names}
-                onStartMatch={onStartMatch}
-                onSaveTeams={onSaveTeams ? async (teams) => {
-                  mutating.current = true;
-                  request.current++;
-                  setSaving(true);
-                  try {
-                    const saved = await onSaveTeams(teams);
-                    if (saved) {
-                      setPoll({ ...poll, teams, manual: true, closed: true });
-                    }
-                    return saved;
-                  } finally {
-                    mutating.current = false;
-                    setSaving(false);
-                  }
-                } : undefined}
-              />
+              ) : <p className="text-xs text-(--text-secondary)">Une seule composition atteint le meilleur équilibre.</p>}
+              <div className="grid gap-4 lg:grid-cols-2">
+                {poll.proposals.map((teams, index) => (
+                  <MatchTeamComposition
+                    key={`${poll.revision}-${index}-${poll.selected === index}-${JSON.stringify(teams)}`}
+                    title={`Composition ${index + 1}${poll.selected === index ? " · Retenue" : ""}`}
+                    isFull
+                    match={match}
+                    teams={teams}
+                    playerNames={poll.names}
+                    onStartMatch={poll.selected === index ? onStartMatch : undefined}
+                    onSaveTeams={poll.selected === index && onSaveTeams ? saveTeams : undefined}
+                  >
+                    {poll.proposals.length === 2 && (
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="text-xs text-(--text-secondary)">{poll.counts[index]} voix</span>
+                        <button
+                          type="button"
+                          aria-pressed={poll.myVote === index}
+                          disabled={saving || poll.closed || !poll.canVote}
+                          className="inline-flex min-h-9 cursor-pointer items-center rounded-md border border-(--line) bg-(--bg-surface) px-2.5 text-xs font-semibold text-(--text-primary) hover:border-(--team-b-blue) disabled:cursor-not-allowed disabled:opacity-50"
+                          onClick={() => void vote(index)}
+                        >
+                          {poll.myVote === index ? "Votre choix" : `Voter pour la composition ${index + 1}`}
+                        </button>
+                      </div>
+                    )}
+                    {poll.selected === index && onSaveTeams && !poll.closed && poll.proposals.length === 2 && (
+                      <p className="mt-3 text-xs text-(--text-secondary)">
+                        Un échange manuel de joueurs clôture le vote et conserve votre composition.
+                      </p>
+                    )}
+                  </MatchTeamComposition>
+                ))}
+              </div>
             </>
           )}
         </>

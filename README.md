@@ -60,14 +60,14 @@ Les invités enregistrés dans l’effectif sont également proposés dans « Jo
 
 ## Compositions et vote avant le match
 
-Appliquez la migration `20261215000200_match_composition_votes.sql` après les migrations existantes, avant de déployer le client.
+Appliquez les migrations `20261215000200_match_composition_votes.sql` puis `20261215000300_club_player_composition_votes.sql` après les migrations existantes, avant de déployer le client.
 Lorsqu'un match devient complet, le serveur enregistre une ou deux compositions optimales d'après les notes globales du club, invités compris (51 pour une fiche absente). Les équipes ont des tailles identiques, à un joueur près ; pour les effectifs impairs, l'écart de moyennes est minimisé. Les notes sont figées pour ce scrutin.
 
 La recherche par moitiés couvre les capacités de 2 à 30 joueurs. La première solution est déterministe selon les identifiants des inscrits. La seconde, si elle existe, conserve le même équilibre optimal et maximise les changements de coéquipiers, sans compter une simple inversion des couleurs comme une autre proposition.
 
-La première composition est retenue par défaut, sans vote automatique. Seuls les inscrits votent ; leurs votes sont modifiables jusqu'au lancement. La seconde n'est retenue qu'avec strictement plus de la moitié des inscrits (6 sur 10), abstentions comprises dans le dénominateur. Le serveur impose la composition retenue au lancement, même si le navigateur n'a pas encore reçu le dernier vote.
+Les propositions remplacent le bloc de composition et réutilisent son design (colonnes rouge/bleue et cartes joueurs), sans dupliquer la composition retenue en dessous. La première composition est retenue par défaut, sans vote automatique. Seuls les joueurs du club disposant d'un compte et inscrits au match votent ; leurs votes sont modifiables jusqu'au lancement. La seconde n'est retenue qu'avec strictement plus de la moitié de ces joueurs, abstentions comprises dans le dénominateur (par exemple 5 voix pour 9 joueurs du club inscrits et un invité). Les invités participent aux compositions mais pas au scrutin ni au calcul de cette majorité. Le serveur impose la composition retenue au lancement, même si le navigateur n'a pas encore reçu le dernier vote.
 
-Le créateur du match ou le propriétaire du club peut générer un lien personnel pour chaque invité. Ce lien autorise uniquement le vote de cet invité ; le régénérer révoque le précédent. Les liens ne donnent pas accès aux autres matchs. Un changement d'inscrits supprime les propositions, les votes et les liens ; une nouvelle génération a lieu lorsque le match redevient complet. Un échange manuel conserve la composition choisie et clôture le vote. Les compositions manuelles déjà enregistrées avant la migration sont conservées.
+Aucun lien invité n'est proposé pour ce vote ; la migration supprime les anciens liens de composition et leurs accès serveur. Les liens invités des distinctions de fin de match restent inchangés. Un changement d'inscrits supprime les propositions et les votes ; une nouvelle génération a lieu lorsque le match redevient complet. Un échange manuel conserve la composition choisie et clôture le vote. Les compositions manuelles déjà enregistrées avant la migration sont conservées.
 
 Les scénarios SQL peuvent être exécutés sur une base locale à jour avec `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/balanced_match_proposals.sql -f supabase/tests/match_composition_votes.sql`. Ils annulent leurs données de test.
 

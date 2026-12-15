@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowLeftRight, Check, CircleDot, Pencil } from "lucide-react";
 import type { MatchSlot } from "../../types";
 import { MatchTeamHeading, MatchTeamPlayer } from "./MatchTeamDisplay";
 
 type MatchTeamCompositionProps = {
   className?: string;
+  title?: string;
+  children?: ReactNode;
   isFull: boolean;
   match: MatchSlot;
   onSaveTeams?: (teams: [string[], string[]]) => Promise<boolean>;
@@ -15,6 +17,8 @@ type MatchTeamCompositionProps = {
 
 export function MatchTeamComposition({
   className = "mt-4.75 pt-4",
+  title = "Composition du match",
+  children,
   isFull,
   match,
   onSaveTeams,
@@ -60,7 +64,7 @@ export function MatchTeamComposition({
     <section className={`match-drawer-line ${className}`}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="m-0 text-sm font-bold text-(--ink)">
-          Composition du match
+          {title}
         </h3>
         <div className="flex items-center gap-3">
           {isEditable && (
@@ -124,26 +128,29 @@ export function MatchTeamComposition({
           );
         })}
       </div>
-      <div
-        aria-hidden={!isEditing}
-        className={`mt-3 min-h-25 border-t border-(--line) pt-3 ${isEditing ? "visible" : "invisible pointer-events-none"}`}
-      >
-        <p className="mb-3 text-center text-xs text-(--text-primary)">
-          Cochez un joueur dans chaque équipe
-        </p>
-        <button
-          aria-label="Échanger les joueurs sélectionnés"
-          className="mx-auto flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-(--line) bg-(--bg-elevated) px-4 text-sm font-bold text-(--text-primary) transition-colors enabled:hover:border-(--team-b-blue) enabled:hover:text-(--team-b-blue) disabled:cursor-not-allowed disabled:opacity-45"
-          disabled={
-            !isEditing || isSaving || !selectedPlayers[0] || !selectedPlayers[1]
-          }
-          onClick={swapSelectedPlayers}
-          type="button"
+      {children}
+      {isEditable && (
+        <div
+          aria-hidden={!isEditing}
+          className={`mt-3 min-h-25 border-t border-(--line) pt-3 ${isEditing ? "visible" : "invisible pointer-events-none"}`}
         >
-          <ArrowLeftRight aria-hidden="true" size={17} />
-          {isSaving ? "Enregistrement…" : "Échanger"}
-        </button>
-      </div>
+          <p className="mb-3 text-center text-xs text-(--text-primary)">
+            Cochez un joueur dans chaque équipe
+          </p>
+          <button
+            aria-label="Échanger les joueurs sélectionnés"
+            className="mx-auto flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-(--line) bg-(--bg-elevated) px-4 text-sm font-bold text-(--text-primary) transition-colors enabled:hover:border-(--team-b-blue) enabled:hover:text-(--team-b-blue) disabled:cursor-not-allowed disabled:opacity-45"
+            disabled={
+              !isEditing || isSaving || !selectedPlayers[0] || !selectedPlayers[1]
+            }
+            onClick={swapSelectedPlayers}
+            type="button"
+          >
+            <ArrowLeftRight aria-hidden="true" size={17} />
+            {isSaving ? "Enregistrement…" : "Échanger"}
+          </button>
+        </div>
+      )}
       {isFull && match.status !== "in_progress" && onStartMatch && (
         <button
           className="mt-4 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md border-0 bg-(--team-b-blue) text-sm font-bold text-(--bg-main) hover:brightness-110"
