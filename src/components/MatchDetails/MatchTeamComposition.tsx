@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeftRight, Check, CircleDot, Pencil } from "lucide-react";
+import { ArrowLeftRight, Check, CircleDot, Pencil, RefreshCw } from "lucide-react";
 import type { MatchSlot } from "../../types";
 import { MatchTeamHeading, MatchTeamPlayer } from "./MatchTeamDisplay";
 
@@ -9,6 +9,8 @@ type MatchTeamCompositionProps = {
   match: MatchSlot;
   onSaveTeams?: (teams: [string[], string[]]) => Promise<boolean>;
   onStartMatch?: (teams: [string[], string[]]) => void;
+  onRegenerate?: () => Promise<void>;
+  isRegenerating?: boolean;
   playerNames: Record<string, string>;
   teams: [string[], string[]];
 };
@@ -19,6 +21,8 @@ export function MatchTeamComposition({
   match,
   onSaveTeams,
   onStartMatch,
+  onRegenerate,
+  isRegenerating = false,
   playerNames,
   teams: initialTeams,
 }: MatchTeamCompositionProps) {
@@ -62,10 +66,22 @@ export function MatchTeamComposition({
         <h3 className="m-0 text-sm font-bold text-(--ink)">
           Composition du match
         </h3>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {onRegenerate && isFull && (!match.status || match.status === "scheduled") && (
+            <button
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-(--line) bg-(--bg-surface) px-2.5 text-xs font-semibold text-(--text-primary) hover:border-(--team-b-blue) disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={isSaving || isRegenerating}
+              onClick={() => void onRegenerate()}
+              type="button"
+            >
+              <RefreshCw size={13} />
+              {isRegenerating ? "Régénération…" : "Régénérer"}
+            </button>
+          )}
           {isEditable && (
             <button
               aria-pressed={isEditing}
+              disabled={isSaving || isRegenerating}
               className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-(--line) bg-(--bg-surface) px-2.5 text-xs font-semibold text-(--text-primary) hover:border-(--team-b-blue)"
               onClick={() => {
                 setIsEditing((editing) => !editing);
@@ -136,7 +152,7 @@ export function MatchTeamComposition({
             aria-label="Échanger les joueurs sélectionnés"
             className="mx-auto flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-(--line) bg-(--bg-elevated) px-4 text-sm font-bold text-(--text-primary) transition-colors enabled:hover:border-(--team-b-blue) enabled:hover:text-(--team-b-blue) disabled:cursor-not-allowed disabled:opacity-45"
             disabled={
-              !isEditing || isSaving || !selectedPlayers[0] || !selectedPlayers[1]
+              !isEditing || isSaving || isRegenerating || !selectedPlayers[0] || !selectedPlayers[1]
             }
             onClick={swapSelectedPlayers}
             type="button"
@@ -150,6 +166,7 @@ export function MatchTeamComposition({
         <button
           className="mt-4 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md border-0 bg-(--team-b-blue) text-sm font-bold text-(--bg-main) hover:brightness-110"
           onClick={() => onStartMatch(teams)}
+          disabled={isSaving || isRegenerating}
           type="button"
         >
           <CircleDot size={17} /> Lancer le match

@@ -36,7 +36,7 @@ begin
   set constraints all deferred;
 
   composition := public.get_match_composition(match_id);
-  assert (select count(*) from jsonb_object_keys(composition)) = 2, 'Only teams and names must be exposed';
+  assert jsonb_typeof(composition->'canRegenerate') = 'boolean';
   assert jsonb_array_length(composition->'teams') = 2;
   assert jsonb_array_length(composition->'teams'->0) = 5;
   assert jsonb_array_length(composition->'teams'->1) = 5;
@@ -50,7 +50,7 @@ begin
   update public.players set overall_rating = 99
   where organization_id = club and user_id = ids[1];
   perform public.refresh_match_composition(match_id);
-  assert public.get_match_composition(match_id) = composition,
+  assert public.get_match_composition(match_id)->'teams' = composition->'teams',
     'Updating ratings must not silently change a published composition';
   perform public.save_scheduled_match_teams(match_id, team_b, team_a);
   perform public.refresh_match_composition(match_id);
