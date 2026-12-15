@@ -21,6 +21,8 @@ import { MatchScoreboard } from "../MatchScoreboard/MatchScoreboard";
 import { MatchAwardVotes } from "../MatchAwardVotes/MatchAwardVotes";
 import { MatchVoteCandidates, MatchVoteWinners } from "./MatchVoteCandidates";
 import { MatchTeamComposition } from "./MatchTeamComposition";
+import { MatchCompositionPanel } from "./MatchCompositionPanel";
+import { supabase } from "../../lib/supabase/supabase";
 import { BestScorerIcons } from "./BestScorerIcons";
 import { MatchShareButton } from "./MatchShareButton";
 import { GuestVoteLinksList } from "./GuestVoteLinksList";
@@ -485,6 +487,13 @@ export function renderMatchDetailsContent({
           goals={match.goals ?? []}
           playerNames={playerNames}
           onRecordGoal={onRecordGoal ?? (() => undefined)}
+        />
+      ) : supabase && isFull && (!match.status || match.status === "scheduled") ? (
+        <MatchCompositionPanel
+          key={`${match.id}-${match.attendees.join(":")}`}
+          match={match}
+          onSaveTeams={onSaveTeams}
+          onStartMatch={onStartMatch}
         />
       ) : teams ? (
         <MatchTeamComposition

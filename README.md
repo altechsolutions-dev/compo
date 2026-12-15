@@ -58,6 +58,20 @@ Depuis la carte d’un match planifié disposant de places, un membre peut inscr
 
 Les invités enregistrés dans l’effectif sont également proposés dans « Joueur du club », avec la mention « Invité ». Leur inscription réutilise leur fiche et leurs statistiques, sans leur attribuer de compte. Appliquez [`20261215000100_add_club_guest_to_match.sql`](supabase/migrations/20261215000100_add_club_guest_to_match.sql) après la migration des invités persistants pour activer cette inscription.
 
+## Composition automatique
+
+Appliquez les migrations dans l'ordre jusqu'à `20261215000400_single_match_composition.sql`, avant de déployer le client. Si les migrations de composition précédentes sont déjà appliquées, seule cette dernière est nécessaire pour passer à la composition unique ; elle supprime le scrutin et conserve les équipes enregistrées.
+
+Appliquez ensuite `20261215000500_regenerate_match_composition.sql` pour la régénération. Le bouton « Régénérer » n'apparaît que pour un match complet programmé et lorsqu'une autre répartition optimale existe selon les notes actuelles. Une simple inversion des couleurs ne compte pas comme une autre composition. Après confirmation, un membre du club peut remplacer la composition enregistrée, y compris les échanges manuels. Les modifications concurrentes sont détectées pour ne pas écraser une composition qui vient de changer.
+
+Lorsqu'un match devient complet, le serveur enregistre une seule composition optimale d'après les notes globales du club, invités compris (51 pour une fiche absente). Les équipes ont des tailles identiques, à un joueur près ; pour les effectifs impairs, l'écart de moyennes est minimisé. La recherche par moitiés couvre les capacités de 2 à 30 joueurs. Les égalités sont départagées de façon déterministe selon les identifiants des inscrits.
+
+La composition réutilise le bloc existant (colonnes rouge/bleue et cartes joueurs), sans alternative ni vote. Les échanges manuels restent disponibles. La composition enregistrée est conservée malgré les changements de notes et utilisée au lancement, même si un navigateur affiche encore une ancienne version.
+
+Un changement d'inscrits invalide la composition ; elle est recalculée lorsque le match redevient complet. Les votes et les liens invités des distinctions de fin de match restent inchangés.
+
+Les scénarios SQL peuvent être exécutés sur une base locale à jour avec `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/balanced_match_proposals.sql -f supabase/tests/match_composition.sql -f supabase/tests/regenerate_match_composition.sql`. Ils annulent leurs données de test.
+
 ## Stats des joueurs
 
 Chaque joueur possède une fiche distincte par organisation. Elle est créée automatiquement lorsque l’adhésion est marquée comme joueur. Les fiches existantes sont créées lors de l’application de la migration `20261023000700_create_players.sql`.
@@ -77,4 +91,4 @@ npm run preview
 
 Sur Vercel, [`vercel.json`](vercel.json) réécrit `/vote`, `/app/:path*` et `/oauth/:path*` vers `/index.html`. Le lien de vote invité `/vote?token=…` doit fonctionner dès la première visite, sans connexion ni service worker déjà installé. Toute nouvelle route accessible directement doit également être couverte par une réécriture. Redéployez l’application après une modification de cette configuration.
 
-`vite-plugin-pwa` génère le manifeste et le service worker à la compilation. L’installation en production nécessite HTTPS. - Répartition de dix joueurs en deux équipes équilibrées selon leur niveau, leurs postes et leurs statistiques.
+`vite-plugin-pwa` génère le manifeste et le service worker à la compilation. L’installation en production nécessite HTTPS.

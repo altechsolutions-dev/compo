@@ -80,6 +80,16 @@ describe("GuestMatchVotePage", () => {
     );
   });
 
+  it("ne propose plus de vote invité pour les compositions", async () => {
+    render(
+      <MemoryRouter initialEntries={["/vote?composition=personal-token"]}>
+        <GuestMatchVotePage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Ce lien de vote est invalide.")).toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("permet de choisir son identité puis de voter via le lien partagé", async () => {
     render(
       <MemoryRouter initialEntries={["/vote?token=private-token"]}>
