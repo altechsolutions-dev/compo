@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MatchCompositionPanel } from "./MatchCompositionPanel";
 import type { MatchSlot } from "../../types";
 
@@ -17,6 +17,24 @@ const match: MatchSlot = {
 };
 
 describe("MatchCompositionPanel", () => {
+  beforeAll(() => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: {
+        configurable: true,
+        value(this: HTMLDialogElement) { this.setAttribute("open", ""); },
+      },
+      close: {
+        configurable: true,
+        value(this: HTMLDialogElement) { this.removeAttribute("open"); },
+      },
+    });
+  });
+
+  afterAll(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
     rpc.mockReset();
@@ -79,14 +97,20 @@ describe("MatchCompositionPanel", () => {
     const updated = { ...composition, teams: [["a", "c"], ["b", "d"]], canRegenerate: true };
     rpc.mockResolvedValueOnce({ data: { ...composition, canRegenerate: true }, error: null })
       .mockResolvedValueOnce({ data: updated, error: null });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = vi.spyOn(window, "confirm");
     const onStartMatch = vi.fn();
     render(<MatchCompositionPanel match={match} onStartMatch={onStartMatch} />);
     fireEvent.click(await screen.findByRole("button", { name: "Régénérer" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Régénérer la composition ?" });
+    expect(dialog).toHaveAccessibleDescription(expect.stringContaining("échanges manuels"));
+    expect(within(dialog).getByRole("button", { name: "Annuler" })).toHaveFocus();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(confirm).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Oui, régénérer" }));
     await waitFor(() => expect(rpc).toHaveBeenLastCalledWith("regenerate_match_composition", {
       p_match_id: match.id, p_team_a: composition.teams[0], p_team_b: composition.teams[1],
     }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("échanges manuels"));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Lancer le match" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Lancer le match" }));
     expect(onStartMatch).toHaveBeenCalledWith(updated.teams);
@@ -95,19 +119,38 @@ describe("MatchCompositionPanel", () => {
 
   it("ne régénère pas si la confirmation est annulée", async () => {
     rpc.mockResolvedValue({ data: { ...composition, canRegenerate: true }, error: null });
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<MatchCompositionPanel match={match} />);
     fireEvent.click(await screen.findByRole("button", { name: "Régénérer" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("ferme la confirmation avec Échap sans fermer le panneau du match", async () => {
+    rpc.mockResolvedValue({ data: { ...composition, canRegenerate: true }, error: null });
+    const parentKeyDown = vi.fn();
+    window.addEventListener("keydown", parentKeyDown);
+    try {
+      render(<MatchCompositionPanel match={match} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Régénérer" }));
+      const dialog = screen.getByRole("alertdialog");
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      expect(parentKeyDown).not.toHaveBeenCalled();
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(rpc).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("keydown", parentKeyDown);
+    }
   });
 
   it("conserve la composition et masque le bouton si l’alternative n’est plus disponible", async () => {
     rpc.mockResolvedValueOnce({ data: { ...composition, canRegenerate: true }, error: null })
       .mockResolvedValueOnce({ data: null, error: { message: "Aucune autre composition disponible." } });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const onStartMatch = vi.fn();
     render(<MatchCompositionPanel match={match} onStartMatch={onStartMatch} />);
     fireEvent.click(await screen.findByRole("button", { name: "Régénérer" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Oui, régénérer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Aucune autre composition");
     expect(screen.queryByRole("button", { name: "Régénérer" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Lancer le match" }));

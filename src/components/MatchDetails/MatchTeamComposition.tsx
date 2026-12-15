@@ -9,7 +9,7 @@ type MatchTeamCompositionProps = {
   match: MatchSlot;
   onSaveTeams?: (teams: [string[], string[]]) => Promise<boolean>;
   onStartMatch?: (teams: [string[], string[]]) => void;
-  onRegenerate?: () => Promise<void>;
+  onRegenerate?: () => void;
   isRegenerating?: boolean;
   playerNames: Record<string, string>;
   teams: [string[], string[]];
