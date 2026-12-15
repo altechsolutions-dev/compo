@@ -80,6 +80,35 @@ describe("GuestMatchVotePage", () => {
     );
   });
 
+  it("ouvre le vote de composition sans charger les distinctions", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        revision: "composition-1",
+        proposals: [[["a"], ["b"]]],
+        scores: { a: 71, b: 72 },
+        names: { a: "Alex", b: "Baptiste" },
+        counts: [0, 0],
+        eligible: 2,
+        myVote: null,
+        selected: 0,
+        manual: false,
+        closed: false,
+        canVote: true,
+        teams: [["a"], ["b"]],
+        venue: "Terrain",
+      },
+      error: null,
+    });
+    render(
+      <MemoryRouter initialEntries={["/vote?composition=personal-token"]}>
+        <GuestMatchVotePage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Composition 1 · Retenue")).toBeInTheDocument();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("guest_match_composition", { p_token: "personal-token" });
+  });
+
   it("permet de choisir son identité puis de voter via le lien partagé", async () => {
     render(
       <MemoryRouter initialEntries={["/vote?token=private-token"]}>
