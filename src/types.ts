@@ -53,6 +53,7 @@ export type OrganizationMember = {
   user_id: string;
   display_name: string;
   role: "owner" | "member";
+  is_guest?: boolean;
 };
 
 export type OrganizationPlayerStats = {

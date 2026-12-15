@@ -68,6 +68,60 @@ describe("useOrganizationWorkflow", () => {
     expect(result.current.organizationId).toBe(organization.organization_id);
   });
 
+  it("actualise l’effectif avec les invités persistants", async () => {
+    const organization: OrganizationSummary = {
+      organization_id: "organization-1",
+      organization_name: "Les Panthères",
+      invite_code: "A1B2C3D4",
+      role: "owner",
+      member_count: 1,
+    };
+    const member: OrganizationMember = {
+      user_id: "user-1",
+      display_name: "Alex Martin",
+      role: "owner",
+    };
+    const guest: OrganizationMember = {
+      user_id: "guest-1",
+      display_name: "Invité Paul",
+      role: "member",
+      is_guest: true,
+    };
+    let includeGuest = false;
+    supabaseRpc.mockImplementation((procedure: string) =>
+      Promise.resolve(
+        procedure === "get_my_organizations"
+          ? { data: [organization], error: null }
+          : { data: includeGuest ? [member, guest] : [member], error: null },
+      ),
+    );
+    const session = { user: { id: "user-1" } } as Session;
+
+    const { result } = renderHook(() =>
+      useOrganizationWorkflow({
+        authLoading: false,
+        session,
+        pendingInviteCode: "",
+        setPendingInviteCode: vi.fn(),
+        setPendingCreateOrganization: vi.fn(),
+        setAuthNotice: vi.fn(),
+        setAuthMode: vi.fn(),
+        navigate: vi.fn(),
+        setModal: vi.fn(),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.organizationMembers).toEqual([member]),
+    );
+    await act(async () => {
+      includeGuest = true;
+      await result.current.refreshOrganizationMembers();
+    });
+    expect(result.current.organizationMembers).toEqual([member, guest]);
+    expect(result.current.organizationMembers[1]?.is_guest).toBe(true);
+  });
+
   it("redirige vers Matchs si le lien invite vers un club déjà rejoint", async () => {
     const organization: OrganizationSummary = {
       organization_id: "organization-1",

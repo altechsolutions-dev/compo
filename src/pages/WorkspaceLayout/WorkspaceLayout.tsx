@@ -118,6 +118,7 @@ export function WorkspaceLayout() {
     isLoadingOrganizations,
     inviteCode,
     organizationMembers,
+    refreshOrganizationMembers,
     organizationName,
     setOrganizationName,
     joinOrganizationAsPlayer,
@@ -210,6 +211,11 @@ export function WorkspaceLayout() {
       cancelled = true;
     };
   }, [organizationId, isOrganizationView]);
+
+  useEffect(() => {
+    if (!isOrganizationView) return;
+    void refreshOrganizationMembers();
+  }, [isOrganizationView, organizationId, refreshOrganizationMembers]);
 
   const matchState = useMatches({
     session,

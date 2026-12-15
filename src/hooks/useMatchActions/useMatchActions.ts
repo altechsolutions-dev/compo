@@ -261,7 +261,10 @@ export function useMatchActions({
       setMatchNotice("Les inscriptions sont fermées pour ce match.");
       return false;
     }
-    if (!organizationMembers.some((member) => member.user_id === playerId)) {
+    const player = organizationMembers.find(
+      (member) => member.user_id === playerId,
+    );
+    if (!player) {
       setMatchNotice("Ce joueur ne fait pas partie de l’effectif du club.");
       return false;
     }
@@ -315,6 +318,7 @@ export function useMatchActions({
       } else {
         attendees = [...match.attendees, playerId];
         attendeeNames = { ...(match.attendeeNames ?? {}) };
+        if (player.is_guest) attendeeNames[playerId] = player.display_name;
       }
 
       setMatches((current) =>

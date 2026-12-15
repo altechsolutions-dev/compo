@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { NavigateFunction } from "react-router-dom";
 import { readOrganization } from "../../data/readOrganization/readOrganization";
@@ -82,6 +88,23 @@ export function useOrganizationWorkflow({
   const [removeMemberNotice, setRemoveMemberNotice] = useState("");
   const handledInviteCode = useRef("");
   const sessionUserId = session?.user.id ?? null;
+
+  const refreshOrganizationMembers = useCallback(async () => {
+    const client = supabase;
+    if (!client || !organizationId) return;
+    const { data, error } = await deduplicateOrganizationRequest(
+      `members:${organizationId}`,
+      () =>
+        client.rpc("get_organization_members", {
+          p_organization_id: organizationId,
+        }),
+    );
+    if (error) {
+      setFeatureNotice(error.message);
+      return;
+    }
+    setOrganizationMembers((data ?? []) as OrganizationMember[]);
+  }, [organizationId]);
 
   useEffect(() => {
     const client = supabase;
@@ -519,6 +542,7 @@ export function useOrganizationWorkflow({
     isLoadingOrganizations,
     inviteCode,
     organizationMembers,
+    refreshOrganizationMembers,
     organizationName,
     setOrganizationName,
     joinOrganizationAsPlayer,

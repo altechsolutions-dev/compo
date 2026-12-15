@@ -67,6 +67,65 @@ describe("OrganizationRoster", () => {
     expect(screen.getByText("5")).toBeInTheDocument();
   });
 
+  it("affiche le badge invité et conserve ses statistiques dans sa fiche", async () => {
+    const guest = {
+      user_id: "guest-1",
+      display_name: "Invité Paul",
+      role: "member" as const,
+      is_guest: true,
+    };
+    render(
+      <OrganizationRoster
+        organization="Les Panthères"
+        members={[...members, guest]}
+        playerStats={[
+          ...playerStats,
+          {
+            user_id: guest.user_id,
+            overall_rating: 57,
+            matches_played: 2,
+            wins: 1,
+            draws: 0,
+            losses: 1,
+            man_of_the_match_count: 0,
+            best_scorer_count: 0,
+            best_defender_count: 0,
+            best_goalkeeper_count: 0,
+            goals: 3,
+          },
+        ]}
+        playerStatsNotice=""
+        canInvite
+        canLeave={false}
+        isCurrentUserOwner
+        isLeaving={false}
+        leaveNotice=""
+        canManageMembers
+        removingMemberId={null}
+        removeMemberNotice=""
+        onInvite={vi.fn()}
+        onLeave={vi.fn().mockResolvedValue(true)}
+        onRemoveMember={vi.fn().mockResolvedValue(true)}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /Invité Paul.*Invité/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Invité Paul/ }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Invité Paul" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Invité").length).toBeGreaterThan(0);
+    expect(screen.getByText("57")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retirer ce membre" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("signale un effectif vide et permet de déclencher une invitation", () => {
     const onInvite = vi.fn();
     render(

@@ -391,6 +391,7 @@ export function MatchCard({
                       {availableMembers.map((member) => (
                         <option key={member.user_id} value={member.user_id}>
                           {member.display_name}
+                          {member.is_guest ? " (Invité)" : ""}
                         </option>
                       ))}
                     </select>

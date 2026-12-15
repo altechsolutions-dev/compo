@@ -127,21 +127,32 @@ export function OrganizationRoster({
                   .map((part) => part[0])
                   .join("")}
               </span>
-              <span className="min-w-0 text-left">
-                <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold text-(--text-primary)">
-                  {member.display_name}
+              <span className="min-w-0 flex-1 text-left">
+                <span className="flex min-w-0 items-center gap-2">
+                  <strong className="min-w-0 truncate text-sm font-semibold text-(--text-primary)">
+                    {member.display_name}
+                  </strong>
                   {member.user_id === currentUserId && (
-                    <small className="ml-2 text-[10px] font-normal text-(--text-secondary)">
+                    <small className="shrink-0 text-[10px] font-normal text-(--text-secondary)">
                       Vous
                     </small>
                   )}
-                </strong>
+                  {member.is_guest && (
+                    <small className="shrink-0 rounded-sm border border-(--team-b-blue) px-1.5 py-0.5 text-[9px] font-semibold text-(--team-b-blue)">
+                      Invité
+                    </small>
+                  )}
+                </span>
                 <span className="mt-1 block text-[10px] text-(--text-secondary)">
-                  {member.role === "owner" ? "Propriétaire" : "Membre"}
+                  {member.is_guest
+                    ? "Invité"
+                    : member.role === "owner"
+                      ? "Propriétaire"
+                      : "Membre"}
                 </span>
               </span>
               <span
-                className="ml-auto text-xs text-(--text-secondary)"
+                className="ml-auto shrink-0 text-xs text-(--text-secondary)"
                 aria-hidden="true"
               >
                 Détails&nbsp;→
@@ -181,9 +192,11 @@ export function OrganizationRoster({
                     {selectedMember.display_name}
                   </h2>
                   <p className="mt-1 text-xs text-(--text-secondary)">
-                    {selectedMember.role === "owner"
-                      ? "Propriétaire"
-                      : "Membre"}
+                    {selectedMember.is_guest
+                      ? "Invité"
+                      : selectedMember.role === "owner"
+                        ? "Propriétaire"
+                        : "Membre"}
                   </p>
                 </div>
               </div>
@@ -228,7 +241,7 @@ export function OrganizationRoster({
                 <div aria-hidden="true" className="bg-(--bg-main) p-3.5" />
               </dl>
             </section>
-            {(canManageMembers ||
+            {((canManageMembers && !selectedMember.is_guest) ||
               (canLeave && selectedMember.user_id === currentUserId)) && (
               <section className="mt-8 border-t border-(--line) pt-5">
                 <h3 className="mb-3 text-sm font-semibold">Actions du club</h3>
