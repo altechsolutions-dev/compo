@@ -1,12 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ArrowLeftRight, Check, CircleDot, Pencil } from "lucide-react";
 import type { MatchSlot } from "../../types";
 import { MatchTeamHeading, MatchTeamPlayer } from "./MatchTeamDisplay";
 
 type MatchTeamCompositionProps = {
   className?: string;
-  title?: string;
-  children?: ReactNode;
   isFull: boolean;
   match: MatchSlot;
   onSaveTeams?: (teams: [string[], string[]]) => Promise<boolean>;
@@ -17,8 +15,6 @@ type MatchTeamCompositionProps = {
 
 export function MatchTeamComposition({
   className = "mt-4.75 pt-4",
-  title = "Composition du match",
-  children,
   isFull,
   match,
   onSaveTeams,
@@ -64,7 +60,7 @@ export function MatchTeamComposition({
     <section className={`match-drawer-line ${className}`}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="m-0 text-sm font-bold text-(--ink)">
-          {title}
+          Composition du match
         </h3>
         <div className="flex items-center gap-3">
           {isEditable && (
@@ -128,7 +124,6 @@ export function MatchTeamComposition({
           );
         })}
       </div>
-      {children}
       {isEditable && (
         <div
           aria-hidden={!isEditing}

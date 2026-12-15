@@ -58,18 +58,17 @@ Depuis la carte d’un match planifié disposant de places, un membre peut inscr
 
 Les invités enregistrés dans l’effectif sont également proposés dans « Joueur du club », avec la mention « Invité ». Leur inscription réutilise leur fiche et leurs statistiques, sans leur attribuer de compte. Appliquez [`20261215000100_add_club_guest_to_match.sql`](supabase/migrations/20261215000100_add_club_guest_to_match.sql) après la migration des invités persistants pour activer cette inscription.
 
-## Compositions et vote avant le match
+## Composition automatique
 
-Appliquez les migrations `20261215000200_match_composition_votes.sql` puis `20261215000300_club_player_composition_votes.sql` après les migrations existantes, avant de déployer le client.
-Lorsqu'un match devient complet, le serveur enregistre une ou deux compositions optimales d'après les notes globales du club, invités compris (51 pour une fiche absente). Les équipes ont des tailles identiques, à un joueur près ; pour les effectifs impairs, l'écart de moyennes est minimisé. Les notes sont figées pour ce scrutin.
+Appliquez les migrations dans l'ordre jusqu'à `20261215000400_single_match_composition.sql`, avant de déployer le client. Si les migrations de composition précédentes sont déjà appliquées, seule cette dernière est nécessaire pour passer à la composition unique ; elle supprime le scrutin et conserve les équipes enregistrées.
 
-La recherche par moitiés couvre les capacités de 2 à 30 joueurs. La première solution est déterministe selon les identifiants des inscrits. La seconde, si elle existe, conserve le même équilibre optimal et maximise les changements de coéquipiers, sans compter une simple inversion des couleurs comme une autre proposition.
+Lorsqu'un match devient complet, le serveur enregistre une seule composition optimale d'après les notes globales du club, invités compris (51 pour une fiche absente). Les équipes ont des tailles identiques, à un joueur près ; pour les effectifs impairs, l'écart de moyennes est minimisé. La recherche par moitiés couvre les capacités de 2 à 30 joueurs. Les égalités sont départagées de façon déterministe selon les identifiants des inscrits.
 
-Les propositions remplacent le bloc de composition et réutilisent son design (colonnes rouge/bleue et cartes joueurs), sans dupliquer la composition retenue en dessous. La première composition est retenue par défaut, sans vote automatique. Seuls les joueurs du club disposant d'un compte et inscrits au match votent ; leurs votes sont modifiables jusqu'au lancement. La seconde n'est retenue qu'avec strictement plus de la moitié de ces joueurs, abstentions comprises dans le dénominateur (par exemple 5 voix pour 9 joueurs du club inscrits et un invité). Les invités participent aux compositions mais pas au scrutin ni au calcul de cette majorité. Le serveur impose la composition retenue au lancement, même si le navigateur n'a pas encore reçu le dernier vote.
+La composition réutilise le bloc existant (colonnes rouge/bleue et cartes joueurs), sans alternative ni vote. Les échanges manuels restent disponibles. La composition enregistrée est conservée malgré les changements de notes et utilisée au lancement, même si un navigateur affiche encore une ancienne version.
 
-Aucun lien invité n'est proposé pour ce vote ; la migration supprime les anciens liens de composition et leurs accès serveur. Les liens invités des distinctions de fin de match restent inchangés. Un changement d'inscrits supprime les propositions et les votes ; une nouvelle génération a lieu lorsque le match redevient complet. Un échange manuel conserve la composition choisie et clôture le vote. Les compositions manuelles déjà enregistrées avant la migration sont conservées.
+Un changement d'inscrits invalide la composition ; elle est recalculée lorsque le match redevient complet. Les votes et les liens invités des distinctions de fin de match restent inchangés.
 
-Les scénarios SQL peuvent être exécutés sur une base locale à jour avec `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/balanced_match_proposals.sql -f supabase/tests/match_composition_votes.sql`. Ils annulent leurs données de test.
+Les scénarios SQL peuvent être exécutés sur une base locale à jour avec `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/balanced_match_proposals.sql -f supabase/tests/match_composition.sql`. Ils annulent leurs données de test.
 
 ## Stats des joueurs
 
