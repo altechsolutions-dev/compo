@@ -1,10 +1,9 @@
 @layer components {
   .dashboard-page {
     min-height: 100svh;
-    overflow-x: clip;
   }
 
-  @media (max-width: 1024px) {
+  @media (max-width: 1024px), (display-mode: standalone) {
     .dashboard-page {
       padding-bottom: calc(72px + env(safe-area-inset-bottom));
     }

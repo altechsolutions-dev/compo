@@ -60,7 +60,7 @@ Les invités enregistrés dans l’effectif sont également proposés dans « Jo
 
 ## Navigation mobile
 
-L’espace connecté s’ouvre sur **Accueil**, avec le prochain match et le dernier résultat du club actif, puis les autres matchs à venir en liste. **Club** regroupe le calendrier, l’effectif et l’accès aux discussions, dont les non-lus restent signalés dans la navigation. **Profil** affiche la grande carte personnelle, la note globale actuelle et les statistiques existantes du club.
+L’espace connecté s’ouvre sur **Accueil**, avec le prochain match et le dernier résultat du club actif, puis les autres matchs à venir en liste. **Club** regroupe le calendrier, l’effectif et l’accès aux discussions, dont les non-lus restent signalés dans la navigation. **Profil** affiche la grande carte personnelle, la note globale actuelle et les statistiques existantes du club. Sur mobile et en PWA installée, la navigation reste fixée en bas de l’écran pendant le défilement, avec un espace réservé pour ne pas masquer le contenu.
 
 Le direct n’a plus d’onglet permanent : lancez un match depuis ses détails pour ouvrir `/app/matches/:matchId/live`. Un match en cours ou en pause reste accessible depuis l’accueil et le calendrier. Après sa clôture, le résumé s’ouvre dans Club. Les anciens liens de calendrier, d’effectif et de direct sont redirigés en conservant leur contexte.
 

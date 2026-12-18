@@ -157,7 +157,8 @@
 }
 
 @media (min-width: 681px) and (max-width: 1024px),
-  (orientation: landscape) and (min-width: 1025px) and (max-width: 1366px) {
+  (orientation: landscape) and (min-width: 1025px) and (max-width: 1366px),
+  (display-mode: standalone) and (min-width: 681px) {
   .dashboard-header {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 1.25rem;
@@ -176,7 +177,8 @@
   }
 }
 
-@media (min-width: 681px) and (max-width: 1024px) {
+@media (min-width: 681px) and (max-width: 1024px),
+  (display-mode: standalone) {
   .dashboard-header .main-nav {
     position: fixed;
     z-index: 50;
