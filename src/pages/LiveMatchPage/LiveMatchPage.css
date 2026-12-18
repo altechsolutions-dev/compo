@@ -396,7 +396,7 @@
 }
 
 .live-match-page--adaptive.live-match-page--landscape .live-match-score-value {
-  font-size: 120px;
+  font-size: clamp(4rem, 24dvh, 120px);
 }
 
 .live-match-page--adaptive.live-match-page--landscape .live-match-score-clock {

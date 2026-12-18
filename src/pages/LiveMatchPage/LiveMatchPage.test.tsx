@@ -89,7 +89,7 @@ describe("LiveMatchPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("adapte la disposition lorsque l’orientation change", () => {
+  it("rend l’ajout de but explicite en paysage et conserve le choix du buteur", async () => {
     let isLandscape = false;
     const orientationQuery = new EventTarget();
     Object.defineProperty(orientationQuery, "matches", {
@@ -105,11 +105,12 @@ describe("LiveMatchPage", () => {
     });
 
     try {
-      const { unmount } = renderLivePage();
+      const { context, unmount } = renderLivePage();
       const livePage = document.querySelector(".live-match-page");
       const scoreboard = screen.getByRole("region", { name: "Score du match" });
       expect(livePage).not.toHaveClass("live-match-page--landscape");
       expect(scoreboard).toHaveClass("live-match-scoreboard--compact");
+      expect(within(scoreboard).queryByText("Ajouter un but")).not.toBeInTheDocument();
 
       act(() => {
         isLandscape = true;
@@ -117,6 +118,22 @@ describe("LiveMatchPage", () => {
       });
       expect(livePage).toHaveClass("live-match-page--landscape");
       expect(scoreboard).not.toHaveClass("live-match-scoreboard--compact");
+      const blueScore = within(scoreboard).getByRole("button", {
+        name: "Ajouter un but à l’équipe bleue",
+      });
+      const redScore = within(scoreboard).getByRole("button", {
+        name: "Ajouter un but à l’équipe rouge",
+      });
+      expect(within(redScore).getByText("Ajouter un but")).toBeInTheDocument();
+      fireEvent.click(within(blueScore).getByText("Ajouter un but"));
+      const picker = await screen.findByRole("dialog", {
+        name: "Qui a marqué pour l’équipe bleue ?",
+      });
+      expect(context.onRecordGoal).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(picker).getByRole("button", { name: "But de Théo Bernard" }),
+      );
+      expect(context.onRecordGoal).toHaveBeenCalledWith("match-live", "theo");
 
       act(() => {
         isLandscape = false;
@@ -124,6 +141,7 @@ describe("LiveMatchPage", () => {
       });
       expect(livePage).not.toHaveClass("live-match-page--landscape");
       expect(scoreboard).toHaveClass("live-match-scoreboard--compact");
+      expect(within(scoreboard).queryByText("Ajouter un but")).not.toBeInTheDocument();
       unmount();
     } finally {
       if (previousMatchMedia) {
