@@ -756,7 +756,7 @@ export function LiveMatchPage({
         <p className="mb-3 text-center text-xs text-(--text-secondary)">
           Choisissez un joueur dans chaque équipe
         </p>
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="player-card-teams gap-3.5">
           {([1, 0] as const).map((team) => {
             const isRedTeam = team === 0;
             const selectedPlayer = isRedTeam
@@ -895,7 +895,7 @@ export function LiveMatchPage({
                 <h2 className="m-0 text-base font-bold">Actions rapides</h2>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 border-b border-(--line) py-4">
+              <div className="player-card-teams gap-3 border-b border-(--line) py-4">
                 {([1, 0] as const).map((team) => {
                   const isRedTeam = team === 0;
                   return (

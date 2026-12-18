@@ -50,12 +50,12 @@ export function MatchGoalTotals({
         Buts par joueur
       </h3>
       {players.length ? (
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="player-card-teams gap-3.5">
           {groups.map((group, index) =>
             index < 2 || group.players.length ? (
               <section
                 aria-label={group.label}
-                className={index === 2 ? "col-span-2" : "min-w-0"}
+                className={index === 2 ? "player-card-teams__full" : "min-w-0"}
                 key={group.label}
               >
                 {group.teamIndex === null ? (

@@ -67,9 +67,6 @@ describe("renderLiveMatchComposition", () => {
       "min-w-0",
     );
     expect(
-      screen.getByRole("region", { name: "Équipe bleue" }).parentElement,
-    ).toHaveClass("grid-cols-2", "gap-3.5");
-    expect(
       within(screen.getByRole("region", { name: "Équipe rouge" })).getByText(
         "Alex Martin",
       ),

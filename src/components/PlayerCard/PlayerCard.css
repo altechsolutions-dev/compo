@@ -2,8 +2,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  max-width: 100%;
-  min-width: 0;
+  width: 8.5rem;
+  min-width: 8.5rem;
+  height: 3rem;
+  flex-shrink: 0;
+  box-sizing: border-box;
   padding: 0.25rem 0.5rem 0.25rem 0.25rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
@@ -27,7 +30,12 @@
 }
 
 .player-card__name {
+  display: -webkit-box;
   min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
   overflow-wrap: anywhere;
   font-weight: 600;
 }
@@ -37,6 +45,8 @@
   flex-direction: column;
   justify-content: center;
   width: min(100%, 28rem);
+  min-width: 0;
+  height: auto;
   min-height: 18rem;
   margin: 0 auto;
   padding: 2rem;
@@ -51,6 +61,26 @@
   width: 7rem;
   height: 7rem;
   font-size: 3.75rem;
+}
+
+.player-card--large .player-card__name {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.player-card-teams {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.player-card-teams > * {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.player-card-teams > .player-card-teams__full {
+  flex-basis: 100%;
 }
 
 .player-statistics {

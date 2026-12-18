@@ -19,7 +19,7 @@ export function PlayerCard({
       <span className="player-card__rating" aria-label={`Note globale : ${rating ?? ratings[playerId] ?? "indisponible"}`}>
         {rating ?? ratings[playerId] ?? "—"}
       </span>
-      <span className="player-card__name">{name}</span>
+      <span className="player-card__name" title={name}>{name}</span>
     </span>
   );
 }

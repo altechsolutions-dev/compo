@@ -428,7 +428,6 @@ export function renderMatchDetailsContent({
               <span
                 className="min-w-0"
                 key={id}
-                title={name}
               >
                 <PlayerCard playerId={id} name={name} />
               </span>

@@ -96,7 +96,7 @@ export function MatchTeamComposition({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="player-card-teams gap-3.5">
         {([1, 0] as const).map((teamIndex) => {
           const team = teams[teamIndex];
           return (

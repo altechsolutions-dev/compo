@@ -42,7 +42,7 @@ export function MatchGoalTimeline({
 
         return (
           <li
-            className={`flex items-center gap-3 rounded-sm bg-linear-to-r to-transparent px-2 py-4 ${isRedTeam ? "from-(--team-a-red)/10" : "from-(--team-b-blue)/10"}`}
+            className={`flex flex-wrap items-center gap-3 rounded-sm bg-linear-to-r to-transparent px-2 py-4 ${isRedTeam ? "from-(--team-a-red)/10" : "from-(--team-b-blue)/10"}`}
             key={goal.id}
           >
             <span
@@ -50,7 +50,7 @@ export function MatchGoalTimeline({
             >
               <Goal aria-hidden="true" size={16} />
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="shrink-0">
               <strong className="block truncate text-xs text-(--text-primary)">
                 <PlayerCard playerId={goal.scorerId} name={playerName} />
               </strong>
@@ -58,7 +58,7 @@ export function MatchGoalTimeline({
                 Équipe {isRedTeam ? "rouge" : "bleue"}
               </span>
             </span>
-            <time className="font-mono text-xs tabular-nums text-(--text-secondary)">
+            <time className="ml-auto font-mono text-xs tabular-nums text-(--text-secondary)">
               {formatClock(goal.elapsedSeconds)}
             </time>
             {onRemoveGoal && (

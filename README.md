@@ -64,7 +64,7 @@ L’espace connecté s’ouvre sur **Accueil**, avec le prochain match et le der
 
 Le direct n’a plus d’onglet permanent : lancez un match depuis ses détails pour ouvrir `/app/matches/:matchId/live`. Un match en cours ou en pause reste accessible depuis l’accueil et le calendrier. Après sa clôture, le résumé s’ouvre dans Club. Les anciens liens de calendrier, d’effectif et de direct sont redirigés en conservant leur contexte.
 
-Les joueurs sont représentés par une carte commune avec leur nom et leur note globale actuelle, y compris dans le vote public invité. Une note indisponible est affichée `—`, jamais inventée. L’interface utilise uniquement un thème sombre.
+Les joueurs sont représentés par une carte commune avec leur nom et leur note globale actuelle, y compris dans le vote public invité. Les cartes compactes ont toutes la même largeur et la même hauteur ; les noms longs sont limités à deux lignes, avec le nom complet conservé dans le texte accessible et l’infobulle. La grande carte du Profil est conservée. Les groupes de joueurs passent à la ligne lorsque l’espace manque, sans réduire les cartes. Une note indisponible est affichée `—`, jamais inventée. L’interface utilise uniquement un thème sombre.
 
 Pour les notes du vote invité, appliquez [`20261218000100_guest_match_player_ratings.sql`](supabase/migrations/20261218000100_guest_match_player_ratings.sql), après les migrations précédentes et avant de déployer le client. La nouvelle RPC expose seulement les identifiants et notes des participants au match terminé désigné par un lien de vote valide ; elle ne donne pas accès au reste de l’effectif ni aux statistiques détaillées. Un échec de chargement des notes est annoncé sans bloquer le vote.
 

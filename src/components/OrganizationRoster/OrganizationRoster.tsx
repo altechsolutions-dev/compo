@@ -123,12 +123,6 @@ export function OrganizationRoster({
               }}
               type="button"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-(--bg-elevated) text-xs font-bold text-(--text-secondary)">
-                {member.display_name
-                  .split(" ")
-                  .map((part) => part[0])
-                  .join("")}
-              </span>
               <span className="min-w-0 flex-1 text-left">
                 <span className="flex min-w-0 items-center gap-2">
                   <strong className="min-w-0 truncate text-sm font-semibold text-(--text-primary)">

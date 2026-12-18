@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { PlayerCard } from "../PlayerCard/PlayerCard";
 import { CircleDot, Goal } from "lucide-react";
 import { MatchGoalTimeline } from "../MatchGoalTimeline/MatchGoalTimeline";
 import type { MatchGoal } from "../../types";
@@ -109,7 +108,7 @@ export function LiveMatchPanel({
           <option value="">Choisir le buteur</option>
           {roster.map((id) => (
             <option key={id} value={id}>
-              <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
+              {playerNames[id] ?? "Joueur"}
             </option>
           ))}
         </select>

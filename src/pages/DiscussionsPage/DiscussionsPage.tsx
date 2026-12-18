@@ -462,7 +462,7 @@ export function DiscussionsPage() {
                         <div
                           className={`max-w-[min(85%,520px)] rounded-lg border px-3 py-2 ${mine ? "border-(--team-b-blue)/35 bg-(--team-b-blue)/10" : "border-(--line) bg-(--bg-surface)"}`}
                         >
-                          <p className="m-0 flex items-baseline justify-between gap-5 text-[10px] font-bold text-(--team-b-blue)">
+                          <p className="m-0 flex flex-wrap items-baseline justify-between gap-2 text-[10px] font-bold text-(--team-b-blue)">
                             <span><PlayerCard playerId={message.author_id} name={message.author_name} />{mine && <span className="ml-1 text-(--text-secondary)">Vous</span>}</span>
                             <span className="flex items-center gap-2 font-normal text-(--text-secondary)">
                               <time>
@@ -568,7 +568,6 @@ export function DiscussionsPage() {
                                     className="min-w-0"
                                     key={reader.user_id}
                                     role="img"
-                                    title={reader.display_name}
                                   >
                                     <PlayerCard playerId={reader.user_id} name={reader.display_name} />
                                   </span>

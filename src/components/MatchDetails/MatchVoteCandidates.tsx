@@ -74,7 +74,7 @@ export function MatchVoteCandidates({
   );
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div className="player-card-teams gap-5">
       {([
         { index: 1, name: "Équipe Bleue" },
         { index: 0, name: "Équipe Rouge" },
@@ -90,11 +90,11 @@ export function MatchVoteCandidates({
         </section>
       ))}
       {unassigned.length > 0 && (
-        <section aria-label="Autres joueurs" className="min-w-0 sm:col-span-2">
+        <section aria-label="Autres joueurs" className="player-card-teams__full min-w-0">
           <h4 className="mb-2 text-xs font-bold text-(--text-secondary)">
             Autres participants
           </h4>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="player-card-teams gap-2">
             {unassigned.map(renderCandidate)}
           </div>
         </section>
@@ -116,7 +116,7 @@ export function MatchVoteWinners({
     return <p className="m-0 text-sm font-semibold text-(--text-secondary)">Aucun vote enregistré</p>;
   }
   return (
-    <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+    <ul className="player-card-teams m-0 list-none gap-2 p-0">
       {winnerIds.map((id) => {
         const team = teams.findIndex((players) => players.includes(id));
         const teamClass =
