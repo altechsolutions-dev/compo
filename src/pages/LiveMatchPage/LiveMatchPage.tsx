@@ -942,6 +942,7 @@ export function LiveMatchPage({
                                 <Goal aria-hidden="true" size={18} />
                               </button>
                               {latestGoal &&
+                              !latestGoal.pending &&
                               latestGoal.undoable !== false &&
                               remainingUndoSeconds > 0 ? (
                                 <GoalUndoButton

@@ -23,6 +23,7 @@ export type MatchGoal = {
   elapsedSeconds: number;
   createdAt: string;
   undoable?: boolean;
+  pending?: boolean;
 };
 
 export type MatchManOfTheMatchPoll = {

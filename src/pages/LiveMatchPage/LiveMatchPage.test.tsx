@@ -309,6 +309,18 @@ describe("LiveMatchPage", () => {
     expect(context.onRecordGoal).toHaveBeenCalledWith("match-live", "theo");
   });
 
+  it("compte immédiatement un but en attente sans proposer son annulation prématurée", () => {
+    renderLivePage({
+      ...liveMatch,
+      goals: [{ ...liveMatch.goals![0], pending: true }],
+    });
+    const score = screen.getByRole("button", { name: "Ajouter un but à l’équipe rouge" });
+    expect(within(score).getByText("1", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("Enregistrement…")).toHaveAttribute("role", "status");
+    expect(screen.getByRole("button", { name: "Supprimer le but de Lucas Martin" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Annuler le dernier but de Lucas Martin" })).not.toBeInTheDocument();
+  });
+
   it("permet de noter un but depuis la barre fixe du match", async () => {
     const { context } = renderLivePage();
 

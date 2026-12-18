@@ -61,10 +61,16 @@ export function MatchGoalTimeline({
             <time className="ml-auto font-mono text-xs tabular-nums text-(--text-secondary)">
               {formatClock(goal.elapsedSeconds)}
             </time>
+            {goal.pending && (
+              <span className="text-xs text-(--text-secondary)" role="status">
+                Enregistrement…
+              </span>
+            )}
             {onRemoveGoal && (
               <button
                 aria-label={`Supprimer le but de ${playerName}`}
-                className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-(--line) bg-(--bg-elevated) text-(--text-secondary) transition-colors hover:border-(--team-a-red) hover:text-(--team-a-red) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--team-a-red)"
+                className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-(--line) bg-(--bg-elevated) text-(--text-secondary) transition-colors hover:border-(--team-a-red) hover:text-(--team-a-red) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--team-a-red) disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={goal.pending}
                 onClick={() => onRemoveGoal(goal.id)}
                 title="Supprimer ce but"
                 type="button"

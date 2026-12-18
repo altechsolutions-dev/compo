@@ -75,6 +75,157 @@ function setup(
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
+  return { promise, resolve: (value: T) => resolve(value) };
+}
+
+describe("buts optimistes", () => {
+  const match: MatchSlot = {
+    id: "match-live", date: "2030-06-15", time: "19:30", venue: "Terrain",
+    maxPlayers: 2, attendees: ["alex", "sam"], status: "in_progress",
+    startedAt: new Date().toISOString(), teams: [["alex"], ["sam"]], goals: [],
+  };
+  const savedGoal = {
+    id: "server-goal", scorer_id: "alex", team: 0,
+    elapsed_seconds: 42, created_at: new Date().toISOString(),
+  };
+  type GoalResponse = { data: typeof savedGoal[] | null; error: Error | null };
+  const session = { user: { id: "alex" } } as Session;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    supabaseState.current = { rpc };
+    rpc.mockResolvedValue({ data: [], error: null });
+  });
+
+  it("affiche le but avant la réponse puis remplace son identifiant sans doubler le score", async () => {
+    const request = deferred<GoalResponse>();
+    rpc.mockReturnValueOnce(request.promise);
+    const { result, getMatches, rerenderMatches } = setup([match], { session });
+    const pending = result.current.recordGoal(match.id, "alex");
+    const optimistic = getMatches()[0].goals![0];
+    expect(getMatches()[0].goals).toHaveLength(1);
+    expect(optimistic).toMatchObject({ scorerId: "alex", team: 0, pending: true });
+
+    rerenderMatches();
+    await act(() => result.current.removeGoal(match.id, optimistic.id));
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(getMatches()[0].goals).toHaveLength(1);
+
+    await act(async () => {
+      request.resolve({ data: [savedGoal], error: null });
+      await pending;
+    });
+    expect(getMatches()[0].goals).toHaveLength(1);
+    expect(getMatches()[0].goals![0]).toMatchObject({
+      id: savedGoal.id, elapsedSeconds: 42, undoable: true,
+    });
+    expect(getMatches()[0].goals![0].pending).toBeFalsy();
+    rerenderMatches();
+    rpc.mockResolvedValueOnce({ data: true, error: null });
+    await act(() => result.current.removeGoal(match.id, savedGoal.id));
+    expect(rpc).toHaveBeenLastCalledWith("remove_match_goal", {
+      p_match_id: match.id, p_goal_id: savedGoal.id,
+    });
+    expect(getMatches()[0].goals).toEqual([]);
+  });
+
+  it.each([new Error("Connexion interrompue"), null])(
+    "retire uniquement le but provisoire en cas d’échec ou de réponse vide (%s)",
+    async (error) => {
+      const request = deferred<GoalResponse>();
+      rpc.mockReturnValueOnce(request.promise);
+      const previous = {
+        id: "previous", scorerId: "sam", team: 1 as const,
+        createdAt: new Date().toISOString(), elapsedSeconds: 10, undoable: true,
+      };
+      const { result, getMatches, props } = setup([{ ...match, goals: [previous] }], { session });
+      const pending = result.current.recordGoal(match.id, "alex");
+      expect(getMatches()[0].goals).toHaveLength(2);
+      await act(async () => {
+        request.resolve({ data: null, error });
+        await pending;
+      });
+      expect(getMatches()[0].goals).toEqual([previous]);
+      expect(props.setMatchNotice).toHaveBeenLastCalledWith(
+        expect.stringContaining("Impossible d’ajouter le but"),
+      );
+    },
+  );
+
+  it("conserve deux buts rapides quand les réponses arrivent dans l’ordre inverse", async () => {
+    const first = deferred<GoalResponse>();
+    const second = deferred<GoalResponse>();
+    rpc.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { result, getMatches } = setup([match], { session });
+    const firstPending = result.current.recordGoal(match.id, "alex");
+    const secondPending = result.current.recordGoal(match.id, "sam");
+    expect(getMatches()[0].goals?.map((goal) => goal.team)).toEqual([0, 1]);
+    await act(async () => {
+      second.resolve({ data: [{ ...savedGoal, id: "second", scorer_id: "sam", team: 1 }], error: null });
+      await secondPending;
+      first.resolve({ data: [savedGoal], error: null });
+      await firstPending;
+    });
+    expect(getMatches()[0].goals?.map((goal) => [goal.id, goal.undoable])).toEqual([
+      [savedGoal.id, false], ["second", true],
+    ]);
+  });
+
+  it("préserve le second but et l’erreur si le premier échoue", async () => {
+    const first = deferred<GoalResponse>();
+    const second = deferred<GoalResponse>();
+    rpc.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { result, getMatches, props } = setup([match], { session });
+    const firstPending = result.current.recordGoal(match.id, "alex");
+    const secondPending = result.current.recordGoal(match.id, "sam");
+    await act(async () => {
+      first.resolve({ data: null, error: new Error("Connexion interrompue") });
+      await firstPending;
+    });
+    expect(getMatches()[0].goals).toHaveLength(1);
+    expect(getMatches()[0].goals![0]).toMatchObject({ scorerId: "sam", pending: true });
+    await act(async () => {
+      second.resolve({ data: [{ ...savedGoal, id: "second", scorer_id: "sam", team: 1 }], error: null });
+      await secondPending;
+    });
+    expect(getMatches()[0].goals).toHaveLength(1);
+    expect(getMatches()[0].goals![0].id).toBe("second");
+    expect(props.setMatchNotice).toHaveBeenLastCalledWith(
+      expect.stringContaining("Connexion interrompue"),
+    );
+  });
+
+  it("garde l’annulation du but confirmé si le but suivant échoue", async () => {
+    const first = deferred<GoalResponse>();
+    const second = deferred<GoalResponse>();
+    rpc.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { result, getMatches } = setup([match], { session });
+    const firstPending = result.current.recordGoal(match.id, "alex");
+    const secondPending = result.current.recordGoal(match.id, "sam");
+    await act(async () => {
+      first.resolve({ data: [savedGoal], error: null });
+      await firstPending;
+      second.resolve({ data: null, error: new Error("Connexion interrompue") });
+      await secondPending;
+    });
+    expect(getMatches()[0].goals).toHaveLength(1);
+    expect(getMatches()[0].goals![0]).toMatchObject({ id: savedGoal.id, undoable: true });
+  });
+
+  it("n’ajoute pas de but local lorsque la session Supabase a expiré", async () => {
+    const { result, getMatches, props } = setup([match]);
+    await act(() => result.current.recordGoal(match.id, "alex"));
+    expect(getMatches()[0].goals).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(props.setMatchNotice).toHaveBeenLastCalledWith(
+      expect.stringContaining("Votre session a expiré"),
+    );
+  });
+});
+
 describe("useMatchActions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
