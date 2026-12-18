@@ -31,18 +31,14 @@ export function MatchTeamPlayer({
 }) {
   const teamColorClass =
     teamIndex === 0
-      ? selected
-        ? "border-(--team-a-red) bg-(--team-a-red)/20 text-(--team-a-red)"
-        : "border-(--team-a-red)/25 bg-(--team-a-red)/5 text-(--team-a-red)"
+      ? "team-player-card--red"
       : teamIndex === 1
-        ? selected
-          ? "border-(--team-b-blue) bg-(--team-b-blue)/20 text-(--team-b-blue)"
-          : "border-(--team-b-blue)/25 bg-(--team-b-blue)/5 text-(--team-b-blue)"
-        : "border-(--line) bg-(--bg-surface) text-(--text-primary)";
+        ? "team-player-card--blue"
+        : "";
 
   return (
     <div
-      className={`match-team-player mb-1.5 flex min-h-9 w-full items-center overflow-hidden rounded-sm border px-2 py-1.5 text-xs font-semibold ${teamColorClass} ${teamIndex === 0 ? "match-team-player--red" : teamIndex === 1 ? "match-team-player--blue" : ""} ${selected ? "is-selected" : ""} ${isEditing && !selected ? "hover:brightness-110" : ""}`}
+      className={`team-player-card match-team-player mb-1.5 flex min-h-9 w-full items-center overflow-hidden rounded-sm px-2 py-1.5 text-xs font-semibold ${teamColorClass} ${selected ? "is-selected" : ""} ${isEditing && !selected ? "hover:brightness-110" : ""}`}
     >
       {children}
     </div>

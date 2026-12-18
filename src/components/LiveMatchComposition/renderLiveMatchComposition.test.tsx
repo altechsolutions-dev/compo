@@ -76,7 +76,7 @@ describe("renderLiveMatchComposition", () => {
         "button",
         { name: "Alex Martin" },
       ),
-    ).toHaveClass("text-xs", "text-(--team-a-red)", "bg-(--team-a-red)/5");
+    ).toHaveClass("text-xs", "team-player-card", "team-player-card--red");
     expect(
       within(screen.getByRole("region", { name: "Équipe rouge" })).getByText(
         "Joueur",
@@ -92,7 +92,7 @@ describe("renderLiveMatchComposition", () => {
         "button",
         { name: "Sarah Benali" },
       ),
-    ).toHaveClass("text-(--team-b-blue)", "bg-(--team-b-blue)/5");
+    ).toHaveClass("team-player-card", "team-player-card--blue");
   });
 
   it("ne mute pas les équipes reçues si l’enregistrement échoue", async () => {

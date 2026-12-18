@@ -42,11 +42,11 @@ export function MatchGoalTimeline({
 
         return (
           <li
-            className={`flex flex-wrap items-center gap-3 rounded-sm bg-linear-to-r to-transparent px-2 py-4 ${isRedTeam ? "from-(--team-a-red)/10" : "from-(--team-b-blue)/10"}`}
+            className={`team-player-card flex flex-wrap items-center gap-3 rounded-sm px-2 py-4 ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"}`}
             key={goal.id}
           >
             <span
-              className={`grid size-9 shrink-0 place-items-center rounded-full ${isRedTeam ? "bg-(--team-a-red)/10 text-(--team-a-red)" : "bg-(--team-b-blue)/10 text-(--team-b-blue)"}`}
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-(--bg-elevated) text-(--text-secondary)"
             >
               <Goal aria-hidden="true" size={16} />
             </span>

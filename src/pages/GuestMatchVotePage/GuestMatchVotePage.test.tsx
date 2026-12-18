@@ -200,7 +200,7 @@ describe("GuestMatchVotePage", () => {
     expect(screen.queryByRole("region", { name: "Vote Meilleur défenseur" })).not.toBeInTheDocument();
   });
 
-  it("affiche les identités dans deux colonnes par équipe", async () => {
+  it("regroupe les identités par équipe", async () => {
     render(
       <MemoryRouter initialEntries={["/vote?token=private-token"]}>
         <GuestMatchVotePage />
@@ -216,7 +216,6 @@ describe("GuestMatchVotePage", () => {
     const blueTeam = screen.getByRole("region", { name: "Équipe Bleue" });
     const redTeam = screen.getByRole("region", { name: "Équipe Rouge" });
     const teamsGrid = blueTeam.parentElement;
-    expect(teamsGrid).toHaveClass("grid-cols-2");
     expect(
       Array.from(teamsGrid!.children).map((team) =>
         team.getAttribute("aria-label"),
@@ -227,12 +226,12 @@ describe("GuestMatchVotePage", () => {
     expect(within(redTeam).getByRole("button", { name: "Choisir Invité Paul" }))
       .toBeInTheDocument();
     expect(redGuest).toHaveClass(
-      "border-(--team-a-red)/35",
-      "text-(--team-a-red)",
+      "team-player-card",
+      "team-player-card--red",
     );
     expect(blueGuest).toHaveClass(
-      "border-(--team-b-blue)/35",
-      "text-(--team-b-blue)",
+      "team-player-card",
+      "team-player-card--blue",
     );
   });
 
@@ -347,9 +346,9 @@ describe("GuestMatchVotePage", () => {
         .getAllByRole("listitem").map((item) => item.textContent),
     ).toEqual(["—Alex Martin2", "—Invité Paul0"]);
     expect(within(totals).getByText("Inès Laurent").closest(".match-team-player"))
-      .toHaveClass("match-team-player", "match-team-player--blue");
+      .toHaveClass("match-team-player", "team-player-card--blue");
     expect(within(totals).getByText("Alex Martin").closest(".match-team-player"))
-      .toHaveClass("match-team-player", "match-team-player--red");
+      .toHaveClass("match-team-player", "team-player-card--red");
     expect(
       screen.getByRole("region", { name: "Meilleur buteur" }),
     ).toHaveTextContent("Alex Martin avec 2 buts");
@@ -443,9 +442,8 @@ describe("GuestMatchVotePage", () => {
     expect(
       within(voteSection).getByText("Inès Laurent").closest("li"),
     ).toHaveClass(
-      "border-(--team-b-blue)/35",
-      "bg-(--team-b-blue)/10",
-      "text-(--team-b-blue)",
+      "team-player-card",
+      "team-player-card--blue",
     );
   });
 

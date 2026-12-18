@@ -275,9 +275,8 @@ describe("MatchDetailsContent", () => {
     expect(within(goalTimeline).getByText("Équipe bleue")).toHaveClass("sr-only");
     expect(within(goalTimeline).getByText("Équipe rouge")).toHaveClass("sr-only");
     expect(within(goalTimeline).getAllByRole("listitem")[0]).toHaveClass(
-      "bg-linear-to-r",
-      "from-(--team-b-blue)/10",
-      "to-transparent",
+      "team-player-card",
+      "team-player-card--blue",
     );
     expect(within(goalTimeline).getAllByRole("listitem")[0]).toHaveTextContent(
       "04:05",
@@ -286,9 +285,8 @@ describe("MatchDetailsContent", () => {
       "Alex Martin",
     );
     expect(within(goalTimeline).getAllByRole("listitem")[1]).toHaveClass(
-      "bg-linear-to-r",
-      "from-(--team-a-red)/10",
-      "to-transparent",
+      "team-player-card",
+      "team-player-card--red",
     );
     expect(within(goalTimeline).getAllByRole("listitem")[1]).toHaveTextContent(
       "02:05",
@@ -305,9 +303,9 @@ describe("MatchDetailsContent", () => {
     expect(within(totals).getByText("Sarah Benali")).toBeInTheDocument();
     expect(within(totals).getByText("Inès Laurent")).toBeInTheDocument();
     expect(within(totals).getByText("Sarah Benali").closest(".match-team-player"))
-      .toHaveClass("match-team-player", "match-team-player--red");
+      .toHaveClass("match-team-player", "team-player-card--red");
     expect(within(totals).getByText("Inès Laurent").closest(".match-team-player"))
-      .toHaveClass("match-team-player", "match-team-player--blue");
+      .toHaveClass("match-team-player", "team-player-card--blue");
   });
 
   it("copie le lien du résumé terminé avec l’identifiant du match", async () => {
@@ -518,19 +516,13 @@ describe("MatchDetailsContent", () => {
     expect(screen.getByRole("button", { name: /Malik Diallo/ })).toHaveClass(
       "cursor-pointer",
       "focus-visible:outline-2",
-      "enabled:hover:bg-(--team-b-blue)/25",
-      "border-l-(--team-b-blue)",
+      "team-player-card",
+      "team-player-card--blue",
     );
     expect(screen.getByRole("button", { name: /Alex Martin/ })).toHaveClass(
-      "border-l-(--team-a-red)",
-      "enabled:hover:border-(--team-a-red)",
-      "enabled:hover:bg-(--team-a-red)/10",
+      "team-player-card",
+      "team-player-card--red",
     );
-    expect(
-      within(screen.getByRole("button", { name: /Alex Martin/ })).getByText(
-        "Alex Martin",
-      ).closest(".player-card")?.parentElement,
-    ).toHaveClass("text-(--team-a-red)");
     fireEvent.click(screen.getByRole("button", { name: /Malik Diallo/ }));
 
     expect(onVote).toHaveBeenCalledWith("malik");
@@ -698,7 +690,7 @@ describe("MatchDetailsContent", () => {
     expect(candidateButton).not.toBeDisabled();
     expect(candidateButton).toHaveClass(
       "cursor-pointer",
-      "enabled:hover:bg-(--team-a-red)/10",
+      "team-player-card",
     );
   });
 
@@ -738,9 +730,8 @@ describe("MatchDetailsContent", () => {
     );
 
     expect(screen.getByRole("button", { name: /Alex Martin/ })).toHaveClass(
-      "border-(--team-a-red)",
-      "bg-(--team-a-red)/15",
-      "ring-(--team-a-red)",
+      "team-player-card",
+      "team-player-card--red",
     );
   });
 
@@ -784,9 +775,9 @@ describe("MatchDetailsContent", () => {
     expect(within(motmSection).getAllByRole("listitem")).toHaveLength(2);
     expect(
       within(motmSection).getByText("Alex Martin").closest("li"),
-    ).toHaveClass("border-(--team-a-red)/35", "text-(--team-a-red)");
+    ).toHaveClass("team-player-card", "team-player-card--red");
     expect(
       within(motmSection).getByText("Malik Diallo").closest("li"),
-    ).toHaveClass("border-(--team-b-blue)/35", "text-(--team-b-blue)");
+    ).toHaveClass("team-player-card", "team-player-card--blue");
   });
 });

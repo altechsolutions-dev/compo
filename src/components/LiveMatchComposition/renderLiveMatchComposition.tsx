@@ -142,7 +142,7 @@ function LiveMatchCompositionView({
                       aria-pressed={
                         isEditing && selectedPlayers[teamIndex] === id
                       }
-                      className={`mb-1.5 flex min-h-9 w-full items-center justify-between gap-1.5 overflow-hidden rounded-sm border px-2 py-1.5 text-left text-xs font-semibold transition-colors ${isRedTeam ? (selectedPlayers[teamIndex] === id ? "border-(--team-a-red) bg-(--team-a-red)/20 text-(--team-a-red)" : "border-(--team-a-red)/25 bg-(--team-a-red)/5 text-(--team-a-red) hover:brightness-110") : selectedPlayers[teamIndex] === id ? "border-(--team-b-blue) bg-(--team-b-blue)/20 text-(--team-b-blue)" : "border-(--team-b-blue)/25 bg-(--team-b-blue)/5 text-(--team-b-blue) hover:brightness-110"}`}
+                      className={`team-player-card ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"} mb-1.5 flex min-h-9 w-full items-center justify-between gap-1.5 overflow-hidden rounded-sm border px-2 py-1.5 text-left text-xs font-semibold transition-colors`}
                       disabled={!isEditing}
                       onClick={() => selectPlayer(teamIndex, id)}
                       type="button"

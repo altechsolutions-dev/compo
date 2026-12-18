@@ -593,7 +593,7 @@ export function LiveMatchPage({
                         <li className="flex min-h-0 flex-1" key={playerId}>
                           <button
                             aria-label={`But de ${playerName}`}
-                            className={`live-match-goal-player flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-md border px-3 text-left text-sm font-semibold transition-colors ${isRedTeam ? "live-match-goal-player--red border-(--team-a-red)/35 bg-(--team-a-red)/5 text-(--team-a-red) hover:bg-(--team-a-red)/10" : "live-match-goal-player--blue border-(--team-b-blue)/35 bg-(--team-b-blue)/5 text-(--team-b-blue) hover:bg-(--team-b-blue)/10"}`}
+                            className={`team-player-card live-match-goal-player flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-md px-3 text-left text-sm font-semibold transition-colors ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"}`}
                             onClick={() => {
                               context.onRecordGoal(match.id, playerId);
                               setGoalPickerOpen(false);
@@ -784,7 +784,7 @@ export function LiveMatchPage({
                         <button
                           aria-label={`Sélectionner ${playerName} dans l'équipe ${isRedTeam ? "rouge" : "bleue"}`}
                           aria-pressed={selected}
-                          className={`live-match-composition-player mb-1.5 flex min-h-9 w-full items-center justify-between gap-1.5 overflow-hidden rounded-sm border px-2 py-1.5 text-left text-xs font-semibold transition-colors ${isRedTeam ? (selected ? "live-match-composition-player--red is-selected border-(--team-a-red) bg-(--team-a-red)/20 text-(--team-a-red)" : "live-match-composition-player--red border-(--team-a-red)/25 bg-(--team-a-red)/5 text-(--team-a-red) hover:brightness-110") : selected ? "live-match-composition-player--blue is-selected border-(--team-b-blue) bg-(--team-b-blue)/20 text-(--team-b-blue)" : "live-match-composition-player--blue border-(--team-b-blue)/25 bg-(--team-b-blue)/5 text-(--team-b-blue) hover:brightness-110"}`}
+                          className={`team-player-card live-match-composition-player mb-1.5 flex min-h-9 w-full items-center justify-between gap-1.5 overflow-hidden rounded-sm px-2 py-1.5 text-left text-xs font-semibold transition-colors ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"}`}
                           onClick={() => selectPlayerToSwap(team, id)}
                           type="button"
                         >
@@ -928,7 +928,7 @@ export function LiveMatchPage({
                             >
                               <button
                                 aria-label={`Ajouter un but pour ${playerName}`}
-                                className={`live-match-player-action flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md border bg-(--bg-elevated) px-2.5 text-left text-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${isRedTeam ? "live-match-player-action--red border-(--team-a-red)/35 text-(--team-a-red) hover:bg-(--team-a-red)/10" : "live-match-player-action--blue border-(--team-b-blue)/35 text-(--team-b-blue) hover:bg-(--team-b-blue)/10"}`}
+                                className={`team-player-card live-match-player-action flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 text-left text-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"}`}
                                 disabled={!canRecordActions}
                                 onClick={() =>
                                   context.onRecordGoal(match.id, playerId)

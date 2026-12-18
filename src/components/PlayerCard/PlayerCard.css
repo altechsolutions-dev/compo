@@ -83,6 +83,36 @@
   flex-basis: 100%;
 }
 
+.team-player-card {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--team-card-color, var(--line));
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.team-player-card--red {
+  --team-card-color: var(--team-a-red);
+}
+
+.team-player-card--blue {
+  --team-card-color: var(--team-b-blue);
+}
+
+.team-player-card:is(.is-selected, [aria-pressed="true"]),
+.team-player-card:enabled:hover {
+  background-color: var(--bg-elevated);
+}
+
+.team-player-card:is(.is-selected, [aria-pressed="true"]) {
+  outline: 1px solid var(--text-secondary);
+  outline-offset: 1px;
+}
+
+.team-player-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .player-statistics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));

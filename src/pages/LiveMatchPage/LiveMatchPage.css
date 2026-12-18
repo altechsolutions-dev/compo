@@ -338,58 +338,6 @@
   }
 }
 
-.live-match-goal-player--red,
-.live-match-player-action--red {
-  border-color: rgba(255, 59, 78, 0.35);
-  color: var(--team-a-red);
-}
-
-.live-match-goal-player--red {
-  background-color: rgba(255, 59, 78, 0.05);
-}
-
-.live-match-goal-player--red:hover,
-.live-match-player-action--red:hover {
-  background-color: rgba(255, 59, 78, 0.1);
-}
-
-.live-match-goal-player--blue,
-.live-match-player-action--blue {
-  border-color: rgba(0, 199, 213, 0.35);
-  color: var(--team-b-blue);
-}
-
-.live-match-goal-player--blue {
-  background-color: rgba(0, 199, 213, 0.05);
-}
-
-.live-match-goal-player--blue:hover,
-.live-match-player-action--blue:hover {
-  background-color: rgba(0, 199, 213, 0.1);
-}
-
-.live-match-composition-player--red {
-  border-color: rgba(255, 59, 78, 0.25);
-  background-color: rgba(255, 59, 78, 0.05);
-  color: var(--team-a-red);
-}
-
-.live-match-composition-player--red.is-selected {
-  border-color: var(--team-a-red);
-  background-color: rgba(255, 59, 78, 0.2);
-}
-
-.live-match-composition-player--blue {
-  border-color: rgba(0, 199, 213, 0.25);
-  background-color: rgba(0, 199, 213, 0.05);
-  color: var(--team-b-blue);
-}
-
-.live-match-composition-player--blue.is-selected {
-  border-color: var(--team-b-blue);
-  background-color: rgba(0, 199, 213, 0.2);
-}
-
 @media (orientation: landscape) and (max-height: 600px) {
   .live-match-action-drawer--goal-picker {
     padding: max(0.5rem, env(safe-area-inset-top)) 1rem
