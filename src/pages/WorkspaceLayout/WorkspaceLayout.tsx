@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModalManager } from "../../components/ModalManager/ModalManager";
 import { WorkspaceMatchDrawer } from "../../containers/WorkspaceMatchDrawer/WorkspaceMatchDrawer";
@@ -218,6 +218,19 @@ export function WorkspaceLayout() {
     openMatchDrawer,
     closeMatchDrawer,
   } = matchState;
+
+  const previousLocationKey = useRef(location.key);
+  const closeNavigationDrawers = useEffectEvent(() => {
+    closeMatchDrawer();
+    setModal(null);
+  });
+
+  // Close before the destination page can open a match from its URL.
+  useLayoutEffect(() => {
+    if (previousLocationKey.current === location.key) return;
+    previousLocationKey.current = location.key;
+    closeNavigationDrawers();
+  }, [location.key]);
 
   useEffect(() => {
     const client = supabase;
