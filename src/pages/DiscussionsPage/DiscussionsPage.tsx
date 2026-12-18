@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PlayerCard } from "../../components/PlayerCard/PlayerCard";
 import type { FormEvent } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import type { MatchSlot } from "../../types";
@@ -404,7 +405,7 @@ export function DiscussionsPage() {
                       )}
                     </span>
                     <span className="mt-1 block truncate text-[11px] text-(--text-secondary)">
-                      {summary.last_author_name}: {summary.last_message_body}
+                      {summary.last_message_body}
                     </span>
                   </button>
                 </li>
@@ -462,7 +463,7 @@ export function DiscussionsPage() {
                           className={`max-w-[min(85%,520px)] rounded-lg border px-3 py-2 ${mine ? "border-(--team-b-blue)/35 bg-(--team-b-blue)/10" : "border-(--line) bg-(--bg-surface)"}`}
                         >
                           <p className="m-0 flex items-baseline justify-between gap-5 text-[10px] font-bold text-(--team-b-blue)">
-                            <span>{mine ? "Vous" : message.author_name}</span>
+                            <span><PlayerCard playerId={message.author_id} name={message.author_name} />{mine && <span className="ml-1 text-(--text-secondary)">Vous</span>}</span>
                             <span className="flex items-center gap-2 font-normal text-(--text-secondary)">
                               <time>
                                 {new Date(
@@ -558,23 +559,18 @@ export function DiscussionsPage() {
                             className="mt-1 flex max-w-[85%] items-center justify-end gap-1.5"
                             title={`Lu par ${(message.readers ?? []).map((reader) => reader.display_name).join(", ")}`}
                           >
-                            <span className="inline-flex -space-x-1.5">
+                            <span className="inline-flex flex-wrap justify-end gap-1">
                               {(message.readers ?? [])
                                 .slice(0, 4)
                                 .map((reader) => (
                                   <span
                                     aria-label={reader.display_name}
-                                    className="grid size-5 place-items-center rounded-full border-2 border-(--bg-main) bg-(--team-b-blue) text-[8px] font-bold text-white"
+                                    className="min-w-0"
                                     key={reader.user_id}
                                     role="img"
                                     title={reader.display_name}
                                   >
-                                    {reader.display_name
-                                      .split(" ")
-                                      .map((part) => part[0])
-                                      .join("")
-                                      .slice(0, 2)
-                                      .toUpperCase()}
+                                    <PlayerCard playerId={reader.user_id} name={reader.display_name} />
                                   </span>
                                 ))}
                             </span>

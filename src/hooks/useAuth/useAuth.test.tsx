@@ -20,7 +20,7 @@ describe("useAuth", () => {
 
   it("garde le code mémorisé si la query a déjà disparu", () => {
     expect(getAuthenticatedDestination("", "ABC123")).toBe(
-      "/app/matches?invite=ABC123",
+      "/app/home?invite=ABC123",
     );
   });
 

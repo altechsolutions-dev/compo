@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { currentPlayerId } from "../../data/currentPlayerId/currentPlayerId";
 import { players } from "../../data/players/players";
@@ -44,9 +44,14 @@ export function useMatches({
   organizationMembers,
   isLiveView = false,
 }: UseMatchesOptions) {
-  const [matches, setMatches] = useState(() =>
+  const [storedMatches, setMatches] = useState(() =>
     supabase && session ? [] : readMatches(),
   );
+  const scope = session && organizationId ? `${session.user.id}:${organizationId}` : "";
+  const [loadedScope, setLoadedScope] = useState("");
+  const isLoadingMatches = Boolean(supabase && scope && loadedScope !== scope);
+  const isMatchScopeCurrent = !supabase || !session || Boolean(scope && loadedScope === scope);
+  const matches = useMemo(() => isMatchScopeCurrent ? storedMatches : [], [isMatchScopeCurrent, storedMatches]);
   const [selectedMatchId, setSelectedMatchId] = useState(matches[0]?.id ?? "");
   const [matchFilter, setMatchFilter] = useState<
     "all" | "available" | "finished"
@@ -70,7 +75,9 @@ export function useMatches({
       .rpc("get_match_slots", { p_organization_id: organizationId })
       .then(({ data, error }) => {
         if (cancelled) return;
+        setLoadedScope(scope);
         if (error) {
+          setMatches([]);
           setMatchNotice(`Impossible de charger les matchs : ${error.message}`);
           return;
         }
@@ -115,15 +122,16 @@ export function useMatches({
     return () => {
       cancelled = true;
     };
-  }, [isLiveView, organizationId, sessionUserId]);
+  }, [isLiveView, organizationId, sessionUserId, scope]);
 
   useEffect(() => {
     if (!supabase || !sessionUserId || !organizationId) return;
+    let cancelled = false;
     const refreshTimer = window.setInterval(() => {
       void supabase
         ?.rpc("get_match_slots", { p_organization_id: organizationId })
         .then(({ data, error }) => {
-          if (error) return;
+          if (cancelled || error) return;
           const loadedMatches = ((data ?? []) as MatchSlotRow[])
             .filter((row) => row.status !== "cancelled")
             .map(
@@ -161,7 +169,10 @@ export function useMatches({
           );
         });
     }, 60_000);
-    return () => window.clearInterval(refreshTimer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+    };
   }, [organizationId, sessionUserId]);
 
   function openMatchDrawer(matchId: string) {
@@ -199,6 +210,7 @@ export function useMatches({
   ]);
 
   return {
+    isLoadingMatches,
     matches,
     allMatches,
     setMatches,

@@ -61,8 +61,8 @@ describe("MatchDetailsContent", () => {
     expect(
       screen.getByRole("heading", { name: "Composition du match" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Alex Martin")).toBeInTheDocument();
-    expect(screen.getByText("Inès Laurent")).toBeInTheDocument();
+    expect(screen.getAllByText("Alex Martin").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Inès Laurent").length).toBeGreaterThan(0);
     expect(
       screen
         .getAllByRole("heading", { level: 4 })
@@ -304,9 +304,9 @@ describe("MatchDetailsContent", () => {
     expect(timelineSection).toHaveClass("lg:order-1");
     expect(within(totals).getByText("Sarah Benali")).toBeInTheDocument();
     expect(within(totals).getByText("Inès Laurent")).toBeInTheDocument();
-    expect(within(totals).getByText("Sarah Benali").parentElement)
+    expect(within(totals).getByText("Sarah Benali").closest(".match-team-player"))
       .toHaveClass("match-team-player", "match-team-player--red");
-    expect(within(totals).getByText("Inès Laurent").parentElement)
+    expect(within(totals).getByText("Inès Laurent").closest(".match-team-player"))
       .toHaveClass("match-team-player", "match-team-player--blue");
   });
 
@@ -450,13 +450,13 @@ describe("MatchDetailsContent", () => {
     ).toEqual(["Équipe Bleue", "Équipe Rouge", "Autres joueurs"]);
     expect(
       within(blueTeam).getAllByRole("listitem").map((item) => item.textContent),
-    ).toEqual(["Sarah Benali0", "Malik Diallo0", "Inès Laurent0"]);
+    ).toEqual(["—Sarah Benali0", "—Malik Diallo0", "—Inès Laurent0"]);
     expect(
       within(redTeam).getAllByRole("listitem").map((item) => item.textContent),
     ).toEqual([
-      "Alex Martin2",
-      "Invité1",
-      "Joueur supplémentaire0",
+      "—Alex Martin2",
+      "—Invité1",
+      "—Joueur supplémentaire0",
     ]);
     expect(
       within(within(totals).getByRole("region", { name: "Autres joueurs" }))
@@ -529,7 +529,7 @@ describe("MatchDetailsContent", () => {
     expect(
       within(screen.getByRole("button", { name: /Alex Martin/ })).getByText(
         "Alex Martin",
-      ),
+      ).closest(".player-card")?.parentElement,
     ).toHaveClass("text-(--team-a-red)");
     fireEvent.click(screen.getByRole("button", { name: /Malik Diallo/ }));
 
@@ -543,7 +543,7 @@ describe("MatchDetailsContent", () => {
     const motmSection = screen.getByRole("region", {
       name: "Vote homme du match",
     });
-    expect(within(motmSection).getByText("En tête provisoirement : Alex Martin")).toBeInTheDocument();
+    expect(within(motmSection).getByText("En tête provisoirement :")).toHaveTextContent("Alex Martin");
     expect(
       within(
         within(motmSection).getByRole("region", { name: "Équipe Bleue" }),
@@ -582,16 +582,16 @@ describe("MatchDetailsContent", () => {
       }),
     ).toBeInTheDocument();
     expect(bestScorers).toHaveTextContent(
-      "Meilleurs buteursAlex Martin et Malik Diallo avec 1 but chacun",
+      "Meilleurs buteurs—Alex Martin et —Malik Diallo avec 1 but chacun",
     );
     const scorerIcons = bestScorers.querySelectorAll("svg.lucide-goal");
     expect(scorerIcons).toHaveLength(2);
     expect(scorerIcons[0].parentElement).toHaveClass("text-(--team-b-blue)");
     expect(scorerIcons[1].parentElement).toHaveClass("text-(--team-a-red)");
-    expect(within(bestScorers).getByText("Alex Martin")).toHaveClass(
+    expect(within(bestScorers).getByText("Alex Martin").closest(".player-card")?.parentElement).toHaveClass(
       "text-(--team-a-red)",
     );
-    expect(within(bestScorers).getByText("Malik Diallo")).toHaveClass(
+    expect(within(bestScorers).getByText("Malik Diallo").closest(".player-card")?.parentElement).toHaveClass(
       "text-(--team-b-blue)",
     );
     expect(bestScorers).toHaveTextContent("avec 1 but chacun");

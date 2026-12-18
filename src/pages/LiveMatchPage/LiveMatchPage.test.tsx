@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { MatchSlot } from "../../types";
 import type { WorkspaceRouteContext } from "../WorkspaceLayout/WorkspaceRouteContext";
@@ -33,14 +33,21 @@ const liveMatch: MatchSlot = {
   ],
 };
 
+function ClubDestination() {
+  const location = useLocation();
+  return <output data-testid="destination">{location.pathname}{location.search}</output>;
+}
+
 function renderLivePage(
   match: MatchSlot = liveMatch,
   matches: MatchSlot[] = [match],
   matchNotice = "",
+  options: { route?: string; loading?: boolean } = {},
 ) {
   const context = {
     allMatches: matches,
     isLoadingOrganizations: false,
+    isLoadingMatches: options.loading ?? false,
     organization: "Les Panthères",
     organizationId: "org-1",
     onJoinWithCode: vi.fn(),
@@ -56,10 +63,12 @@ function renderLivePage(
     onSwapPlayers: vi.fn(),
   } as unknown as WorkspaceRouteContext;
   const view = render(
-    <MemoryRouter initialEntries={["/app/live?match=match-live"]}>
+    <MemoryRouter initialEntries={[options.route ?? "/app/live?match=match-live"]}>
       <Routes>
         <Route path="/app" element={<Outlet context={context} />}>
           <Route path="live" element={<LiveMatchPage />} />
+          <Route path="matches/:matchId/live" element={<LiveMatchPage />} />
+          <Route path="club" element={<ClubDestination />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -68,6 +77,18 @@ function renderLivePage(
 }
 
 describe("LiveMatchPage", () => {
+  it("ouvre un lien direct vers un match en pause et propose sa reprise", () => {
+    renderLivePage({ ...liveMatch, status: "paused" }, undefined, "", { route: "/app/matches/match-live/live" });
+    expect(screen.getByRole("button", { name: "Reprendre" })).toBeInTheDocument();
+    expect(screen.getByRole("timer", { name: "Temps de jeu" })).toBeInTheDocument();
+  });
+
+  it("attend le chargement avant de rejeter l’identifiant d’un match", () => {
+    renderLivePage(liveMatch, [], "", { loading: true });
+    expect(screen.getByRole("status")).toHaveTextContent("Chargement de votre club");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("adapte la disposition lorsque l’orientation change", () => {
     let isLandscape = false;
     const orientationQuery = new EventTarget();
@@ -449,7 +470,7 @@ describe("LiveMatchPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("ne montre pas un match terminé dans l’onglet En direct, même demandé par son identifiant", () => {
+  it("renvoie un match terminé vers son résumé", () => {
     renderLivePage({
       ...liveMatch,
       status: "finished",
@@ -457,101 +478,11 @@ describe("LiveMatchPage", () => {
       elapsedSeconds: 3600,
     });
 
-    expect(
-      screen.getByRole("heading", { name: "Matchs à lancer" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Aucun match complet à lancer pour le moment."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Résumé du match" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("destination")).toHaveTextContent("/app/club?match=match-live");
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   });
 
-  it("affiche la composition uniquement à la demande avant le coup d’envoi", async () => {
-    const scheduledMatch: MatchSlot = {
-      ...liveMatch,
-      status: "scheduled",
-      startedAt: undefined,
-    };
-    renderLivePage(scheduledMatch);
-
-    expect(
-      screen.queryByRole("dialog", { name: "Composition du match" }),
-    ).not.toBeInTheDocument();
-    const openComposition = screen.getByRole("button", {
-      name: "Voir la compo",
-    });
-    const focusSpy = vi.spyOn(HTMLElement.prototype, "focus");
-    fireEvent.click(openComposition);
-    const composition = await screen.findByRole("dialog", {
-      name: "Composition du match",
-    });
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Fermer la composition" }),
-      ).toHaveFocus(),
-    );
-    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
-    focusSpy.mockRestore();
-    expect(document.body.style.overflow).toBe("hidden");
-    expect(document.getElementById("match-composition-drawer")).toHaveClass(
-      "match-drawer-panel",
-      "is-open",
-    );
-    expect(within(composition).getByText("Lucas Martin")).toBeInTheDocument();
-    expect(within(composition).getByText("Théo Bernard")).toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fermer la composition" }),
-    );
-    expect(
-      screen.queryByRole("dialog", { name: "Composition du match" }),
-    ).not.toBeInTheDocument();
-    expect(openComposition).toHaveFocus();
-    expect(document.body.style.overflow).toBe("hidden");
-    expect(document.getElementById("match-composition-drawer")).not.toHaveClass(
-      "is-open",
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", {
-          name: "Composition du match",
-          hidden: true,
-        }),
-      ).not.toBeInTheDocument(),
-    );
-    await waitFor(() =>
-      expect(document.querySelectorAll(".match-drawer-backdrop")).toHaveLength(
-        0,
-      ),
-    );
-    expect(document.body.style.overflow).toBe("");
-    expect(document.getElementById("match-composition-drawer")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Voir la compo" }));
-    await screen.findByRole("dialog", { name: "Composition du match" });
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(
-      screen.queryByRole("dialog", { name: "Composition du match" }),
-    ).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", {
-          name: "Composition du match",
-          hidden: true,
-        }),
-      ).not.toBeInTheDocument(),
-    );
-    await waitFor(() =>
-      expect(document.querySelectorAll(".match-drawer-backdrop")).toHaveLength(
-        0,
-      ),
-    );
-    expect(document.body.style.overflow).toBe("");
-  });
-
-  it("masque score, actions et événements avant le coup d’envoi", () => {
+  it("renvoie un match programmé vers sa préparation sans commandes de direct", () => {
     renderLivePage({
       ...liveMatch,
       status: "scheduled",
@@ -570,91 +501,12 @@ describe("LiveMatchPage", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
     expect(screen.queryByText("0 buts")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Lancer le match de Five du dimanche · Terrain 3",
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("destination")).toHaveTextContent("/app/club?match=match-live");
+    expect(screen.queryByRole("button", { name: /Lancer le match/ })).not.toBeInTheDocument();
     expect(screen.queryByText("2 joueurs confirmés")).not.toBeInTheDocument();
   });
 
-  it("liste les matchs complets et lance celui choisi avec sa composition", () => {
-    const firstScheduledMatch: MatchSlot = {
-      ...liveMatch,
-      id: "match-first",
-      venue: "Terrain du parc",
-      status: "scheduled",
-      startedAt: undefined,
-      goals: [],
-    };
-    const secondScheduledMatch: MatchSlot = {
-      ...firstScheduledMatch,
-      id: "match-second",
-      venue: "Terrain couvert",
-    };
-    const { context } = renderLivePage(firstScheduledMatch, [
-      firstScheduledMatch,
-      secondScheduledMatch,
-    ]);
-
-    expect(
-      screen.getByRole("heading", { name: "Terrain du parc" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Terrain couvert" }),
-    ).toBeInTheDocument();
-    const launchButton = screen.getByRole("button", {
-      name: "Lancer le match de Terrain couvert",
-    });
-    expect(launchButton).toHaveClass("bg-(--team-b-blue)");
-    fireEvent.click(launchButton);
-    expect(context.onStartMatch).toHaveBeenCalledWith("match-second", [
-      ["lucas"],
-      ["theo"],
-    ]);
-  });
-
-  it("affiche les erreurs d’action dans la liste des matchs à lancer", () => {
-    const scheduledMatch: MatchSlot = {
-      ...liveMatch,
-      status: "scheduled",
-      startedAt: undefined,
-    };
-    renderLivePage(
-      scheduledMatch,
-      [scheduledMatch],
-      "Impossible de lancer le match.",
-    );
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Impossible de lancer le match.",
-    );
-  });
-
-  it("affiche les erreurs d’enregistrement dans le drawer de composition", async () => {
-    const scheduledMatch: MatchSlot = {
-      ...liveMatch,
-      status: "scheduled",
-      startedAt: undefined,
-    };
-    renderLivePage(
-      scheduledMatch,
-      [scheduledMatch],
-      "Impossible d’enregistrer la composition.",
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Voir la compo" }));
-    const composition = await screen.findByRole("dialog", {
-      name: "Composition du match",
-    });
-
-    expect(within(composition).getByRole("alert")).toHaveTextContent(
-      "Impossible d’enregistrer la composition.",
-    );
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
-  });
-
-  it("propose les créneaux complets historiques sans statut", () => {
+  it("renvoie les créneaux historiques sans statut vers leur préparation", () => {
     const legacyMatch: MatchSlot = {
       ...liveMatch,
       status: undefined,
@@ -662,11 +514,7 @@ describe("LiveMatchPage", () => {
     };
     renderLivePage(legacyMatch);
 
-    expect(
-      screen.getByRole("button", {
-        name: "Lancer le match de Five du dimanche · Terrain 3",
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("destination")).toHaveTextContent("/app/club?match=match-live");
   });
 
   it("n’affiche que le match actif même si d’autres matchs sont prêts", () => {
@@ -689,73 +537,11 @@ describe("LiveMatchPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("permet de modifier la composition depuis le drawer Voir la compo", async () => {
-    const scheduledMatch: MatchSlot = {
-      ...liveMatch,
-      status: "scheduled",
-      startedAt: undefined,
-    };
-    const { context } = renderLivePage(scheduledMatch);
-
-    expect(
-      screen.queryByRole("button", {
-        name: "Ajouter un but pour Lucas Martin",
-      }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Échanger deux joueurs" }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Voir la compo" }));
-    const composition = await screen.findByRole("dialog", {
-      name: "Composition du match",
-    });
-    fireEvent.click(
-      within(composition).getByRole("button", {
-        name: "Modifier la composition",
-      }),
-    );
-    fireEvent.click(
-      within(composition).getByRole("button", {
-        name: "Sélectionner Lucas Martin dans l'équipe rouge",
-      }),
-    );
-    fireEvent.click(
-      within(composition).getByRole("button", {
-        name: "Sélectionner Théo Bernard dans l'équipe bleue",
-      }),
-    );
-    fireEvent.click(
-      within(composition).getByRole("button", {
-        name: "Échanger les joueurs sélectionnés",
-      }),
-    );
-
-    await waitFor(() =>
-      expect(context.onSaveScheduledMatchTeams).toHaveBeenCalledWith(
-        "match-live",
-        [["theo"], ["lucas"]],
-      ),
-    );
-    expect(context.onSwapPlayers).not.toHaveBeenCalled();
-    fireEvent.click(
-      within(composition).getByRole("button", {
-        name: "Fermer la composition",
-      }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", {
-          name: "Composition du match",
-          hidden: true,
-        }),
-      ).not.toBeInTheDocument(),
-    );
-    await waitFor(() =>
-      expect(document.querySelectorAll(".match-drawer-backdrop")).toHaveLength(
-        0,
-      ),
-    );
-    expect(document.body.style.overflow).toBe("");
+  it("ne remplace jamais un identifiant inconnu par un autre match actif", () => {
+    renderLivePage(liveMatch, [{ ...liveMatch, id: "another-live-match" }]);
+    expect(screen.getByRole("alert")).toHaveTextContent("Ce match en direct n’est pas disponible.");
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Retour au club" })).toHaveAttribute("href", "/app/club");
   });
 
   it("permet d’échanger deux joueurs d’équipes opposées", async () => {

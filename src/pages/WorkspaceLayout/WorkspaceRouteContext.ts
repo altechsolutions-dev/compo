@@ -12,6 +12,9 @@ export type WorkspaceRouteContext = {
   organization: string;
   organizationId: string | null;
   isLoadingOrganizations: boolean;
+  isLoadingMatches?: boolean;
+  isLoadingPlayerStats?: boolean;
+  unreadDiscussionCount?: number;
   matchCount: number;
   canShareInvite: boolean;
   onCreateMatch: () => void;

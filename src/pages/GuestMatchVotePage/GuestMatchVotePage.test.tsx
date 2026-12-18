@@ -80,6 +80,36 @@ describe("GuestMatchVotePage", () => {
     );
   });
 
+  it("annonce les erreurs de notes sans empêcher de choisir son identité", async () => {
+    const implementation = rpc.getMockImplementation()!;
+    rpc.mockImplementation((name: string, args: { p_voter_id?: string | null }) => {
+      if (name === "get_guest_match_player_ratings") {
+        return Promise.resolve({ data: null, error: { message: "Notes indisponibles" } });
+      }
+      return implementation(name, args);
+    });
+    render(<MemoryRouter initialEntries={["/vote?token=private-token"]}><GuestMatchVotePage /></MemoryRouter>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger les notes des joueurs");
+    fireEvent.click(await screen.findByRole("button", { name: "Choisir Invité Paul" }));
+    expect(await screen.findByText("Vous votez en tant que", { exact: false })).toHaveTextContent("Invité Paul");
+  });
+
+  it("affiche les notes actuelles des invités avant et après le choix d’identité", async () => {
+    const implementation = rpc.getMockImplementation()!;
+    rpc.mockImplementation((name: string, args: { p_voter_id?: string | null }) => {
+      if (name === "get_guest_match_player_ratings") {
+        return Promise.resolve({ data: [{ user_id: "guest-2", overall_rating: 67 }], error: null });
+      }
+      return implementation(name, args);
+    });
+    render(<MemoryRouter initialEntries={["/vote?token=private-token"]}><GuestMatchVotePage /></MemoryRouter>);
+    const identity = await screen.findByRole("button", { name: "Choisir Invité Paul" });
+    expect(within(identity).getByLabelText("Note globale : 67")).toHaveTextContent("67");
+    fireEvent.click(identity);
+    expect(await screen.findByText("Vous votez en tant que", { exact: false })).toHaveTextContent("67Invité Paul");
+    expect(rpc.mock.calls.filter(([name]) => name === "get_guest_match_player_ratings")).toHaveLength(1);
+  });
+
   it("ne propose plus de vote invité pour les compositions", async () => {
     render(
       <MemoryRouter initialEntries={["/vote?composition=personal-token"]}>
@@ -248,7 +278,7 @@ describe("GuestMatchVotePage", () => {
     const bestScorerSection = screen.getByRole("region", {
       name: "Meilleur buteur",
     });
-    expect(within(bestScorerSection).getByText("Alex Martin")).toHaveClass(
+    expect(within(bestScorerSection).getByText("Alex Martin").closest(".player-card")?.parentElement).toHaveClass(
       "text-(--team-a-red)",
     );
     expect(bestScorerSection.querySelector("svg.lucide-goal")?.parentElement)
@@ -311,14 +341,14 @@ describe("GuestMatchVotePage", () => {
     expect(
       within(within(totals).getByRole("region", { name: "Équipe Bleue" }))
         .getAllByRole("listitem").map((item) => item.textContent),
-    ).toEqual(["Inès Laurent1", "Invité Marc0"]);
+    ).toEqual(["—Inès Laurent1", "—Invité Marc0"]);
     expect(
       within(within(totals).getByRole("region", { name: "Équipe Rouge" }))
         .getAllByRole("listitem").map((item) => item.textContent),
-    ).toEqual(["Alex Martin2", "Invité Paul0"]);
-    expect(within(totals).getByText("Inès Laurent").parentElement)
+    ).toEqual(["—Alex Martin2", "—Invité Paul0"]);
+    expect(within(totals).getByText("Inès Laurent").closest(".match-team-player"))
       .toHaveClass("match-team-player", "match-team-player--blue");
-    expect(within(totals).getByText("Alex Martin").parentElement)
+    expect(within(totals).getByText("Alex Martin").closest(".match-team-player"))
       .toHaveClass("match-team-player", "match-team-player--red");
     expect(
       screen.getByRole("region", { name: "Meilleur buteur" }),

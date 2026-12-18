@@ -1,5 +1,6 @@
 import { Goal, X } from "lucide-react";
 import type { MatchGoal } from "../../types";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 
 type MatchGoalTimelineProps = {
   goals: MatchGoal[];
@@ -51,7 +52,7 @@ export function MatchGoalTimeline({
             </span>
             <span className="min-w-0 flex-1">
               <strong className="block truncate text-xs text-(--text-primary)">
-                {playerName}
+                <PlayerCard playerId={goal.scorerId} name={playerName} />
               </strong>
               <span className="sr-only">
                 Équipe {isRedTeam ? "rouge" : "bleue"}

@@ -1,4 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
+import { PlayerCard } from "../../components/PlayerCard/PlayerCard";
+import { PlayerRatingsContext } from "../../components/PlayerCard/PlayerRatingsContext";
+import { useGuestPlayerRatings } from "../../hooks/useGuestPlayerRatings/useGuestPlayerRatings";
 import { ArrowRight, Shirt, Trophy } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatMatchDate } from "../../helpers/formatMatchDate/formatMatchDate";
@@ -67,6 +70,7 @@ export function GuestMatchVotePage() {
   const [loading, setLoading] = useState(Boolean(supabase && token));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const { playerRatings, ratingsError } = useGuestPlayerRatings(token);
 
   useEffect(() => {
     let cancelled = false;
@@ -257,6 +261,7 @@ export function GuestMatchVotePage() {
   };
 
   return (
+    <PlayerRatingsContext value={playerRatings}>
     <main className="mx-auto flex min-h-svh w-[min(calc(100%-56px),1440px)] flex-col bg-(--bg-main) text-(--text-primary) min-[681px]:max-[1024px]:w-[calc(100%-40px)] max-[1024px]:pb-[calc(72px+env(safe-area-inset-bottom))] max-[680px]:w-[calc(100%-32px)] max-[380px]:w-[calc(100%-24px)]">
       <div className="flex-1">
         <header className="mb-8 flex min-h-15 items-center justify-between border-b border-(--line) pb-4">
@@ -271,6 +276,7 @@ export function GuestMatchVotePage() {
             INVITATION MATCH
           </span>
         </header>
+        {poll && ratingsError && <p role="alert" className="my-4 text-sm text-(--text-secondary)">{ratingsError}</p>}
         {loading ? (
           <p className="mt-8 text-sm text-(--text-secondary)" role="status">
             Chargement du résumé et du vote…
@@ -352,7 +358,7 @@ export function GuestMatchVotePage() {
                             onClick={() => void chooseGuest(guest.id)}
                             type="button"
                           >
-                            <span>{guest.name}</span>
+                            <PlayerCard playerId={guest.id} name={guest.name} />
                             <ArrowRight aria-hidden="true" size={16} />
                           </button>
                         ))}
@@ -393,7 +399,7 @@ export function GuestMatchVotePage() {
                             onClick={() => void chooseGuest(guest.id)}
                             type="button"
                           >
-                            <span>{guest.name}</span>
+                            <PlayerCard playerId={guest.id} name={guest.name} />
                             <ArrowRight aria-hidden="true" size={16} />
                           </button>
                         ))}
@@ -424,7 +430,7 @@ export function GuestMatchVotePage() {
             </h1>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="m-0 text-sm text-(--text-secondary)">
-                Vous votez en tant que <strong>{poll.guest_name}</strong>.
+                Vous votez en tant que <PlayerCard playerId={representedGuestId} name={poll.guest_name ?? "Invité"} />.
               </p>
               <label className="flex items-center gap-2 text-xs font-semibold">
                 Changer
@@ -505,7 +511,7 @@ export function GuestMatchVotePage() {
                               key={winnerId}
                             >
                               <Trophy aria-hidden="true" size={17} />
-                              {playerNames[winnerId] ?? "Joueur"}
+                              <PlayerCard playerId={winnerId} name={playerNames[winnerId] ?? "Joueur"} />
                             </li>
                           );
                         })}
@@ -529,7 +535,7 @@ export function GuestMatchVotePage() {
                     </div>
                     {provisionalLeader && (
                       <p className="mb-4 text-sm font-semibold">
-                        En tête provisoirement : {playerNames[provisionalLeader] ?? "Joueur"}
+                        En tête provisoirement : <PlayerCard playerId={provisionalLeader} name={playerNames[provisionalLeader] ?? "Joueur"} />
                       </p>
                     )}
                     <div
@@ -660,7 +666,7 @@ export function GuestMatchVotePage() {
                             <span
                               className={`font-semibold ${scorerTeamClass}`}
                             >
-                              {playerNames[id] ?? "Joueur"}
+                              <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
                             </span>
                           </Fragment>
                         );
@@ -726,5 +732,6 @@ export function GuestMatchVotePage() {
         </footer>
       </div>
     </main>
+    </PlayerRatingsContext>
   );
 }

@@ -6,7 +6,7 @@ import { DashboardLayout } from "./DashboardLayout";
 describe("DashboardLayout", () => {
   it("affiche la page Matchs et propose la navigation vers le club", () => {
     render(
-      <MemoryRouter initialEntries={["/app/matches"]}>
+      <MemoryRouter initialEntries={["/app/home"]}>
         <Routes>
           <Route
             path="/app/*"
@@ -34,7 +34,7 @@ describe("DashboardLayout", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("tab", { name: /Matchs/ })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /Accueil/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -44,9 +44,9 @@ describe("DashboardLayout", () => {
     );
   });
 
-  it("sélectionne l’onglet En direct sur sa route", () => {
+  it("garde le contexte Club sans onglet Live sur un match en direct", () => {
     render(
-      <MemoryRouter initialEntries={["/app/live"]}>
+      <MemoryRouter initialEntries={["/app/matches/match-1/live"]}>
         <Routes>
           <Route
             path="/app/*"
@@ -74,7 +74,8 @@ describe("DashboardLayout", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("tab", { name: "En direct" })).toHaveAttribute(
+    expect(screen.queryByRole("tab", { name: "En direct" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Club/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );

@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { Session } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { useMatches } from "./useMatches";
@@ -10,6 +10,40 @@ vi.mock("../../lib/supabase/supabase", () => ({
 }));
 
 describe("useMatches", () => {
+  it("masque les matchs du club précédent pendant le chargement ou sans club", async () => {
+    const row = {
+      id: "old-match", match_date: "2030-06-15", match_time: "19:30",
+      venue: "Ancien club", max_players: 2, attendees: [],
+    };
+    let finishLoading: (value: { data: typeof row[]; error: null }) => void = () => {};
+    supabaseRpc.mockResolvedValueOnce({ data: [row], error: null })
+      .mockReturnValueOnce(new Promise((resolve) => { finishLoading = resolve; }));
+    const session = { user: { id: "user-1" } } as Session;
+    const initialProps: { club: string | null } = { club: "old-club" };
+    const { result, rerender } = renderHook(({ club }: { club: string | null }) =>
+      useMatches({ session, organizationId: club, organizationMembers: [] }),
+    { initialProps });
+    await waitFor(() => expect(result.current.allMatches[0]?.id).toBe("old-match"));
+    rerender({ club: "new-club" });
+    expect(result.current.isLoadingMatches).toBe(true);
+    expect(result.current.allMatches).toEqual([]);
+    await act(async () => finishLoading({ data: [{ ...row, id: "new-match" }], error: null }));
+    expect(result.current.allMatches[0].id).toBe("new-match");
+    rerender({ club: null });
+    expect(result.current.allMatches).toEqual([]);
+  });
+
+  it("termine le chargement et annonce un échec au lieu de garder les matchs locaux", async () => {
+    supabaseRpc.mockResolvedValueOnce({ data: null, error: { message: "Club indisponible" } });
+    const { result } = renderHook(() => useMatches({
+      session: { user: { id: "user-1" } } as Session,
+      organizationId: "club", organizationMembers: [],
+    }));
+    await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
+    expect(result.current.matchNotice).toContain("Club indisponible");
+    expect(result.current.allMatches).toEqual([]);
+  });
+
   it("filtre les matchs disponibles et persiste les modifications locales", () => {
     localStorage.setItem(
       "compo-matches",

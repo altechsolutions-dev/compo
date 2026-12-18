@@ -170,7 +170,7 @@ describe("useOrganizationWorkflow", () => {
     );
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith("/app/matches", { replace: true }),
+      expect(navigate).toHaveBeenCalledWith("/app/home", { replace: true }),
     );
 
     expect(supabaseRpc).toHaveBeenCalledWith("preview_organization_invite", {
@@ -286,7 +286,7 @@ describe("useOrganizationWorkflow", () => {
       await result.current.joinOrganization(event);
     });
 
-    expect(navigate).toHaveBeenLastCalledWith("/app/organizations", {
+    expect(navigate).toHaveBeenLastCalledWith("/app/club", {
       replace: true,
     });
     expect(setModal).toHaveBeenLastCalledWith("joined");
@@ -351,7 +351,7 @@ describe("useOrganizationWorkflow", () => {
       member_count: 1,
     });
     expect(result.current.featureNotice).toBe("Members could not be loaded");
-    expect(navigate).not.toHaveBeenCalledWith("/app/organizations", {
+    expect(navigate).not.toHaveBeenCalledWith("/app/club", {
       replace: true,
     });
     expect(setModal).not.toHaveBeenCalledWith("joined");
@@ -479,7 +479,7 @@ describe("useOrganizationWorkflow", () => {
     expect(supabaseRpc).toHaveBeenCalledWith("leave_organization", {
       p_organization_id: organization.organization_id,
     });
-    expect(navigate).toHaveBeenLastCalledWith("/app/matches", {
+    expect(navigate).toHaveBeenLastCalledWith("/app/home", {
       replace: true,
     });
     expect(result.current.organizationId).toBeNull();

@@ -58,6 +58,22 @@ Depuis la carte d’un match planifié disposant de places, un membre peut inscr
 
 Les invités enregistrés dans l’effectif sont également proposés dans « Joueur du club », avec la mention « Invité ». Leur inscription réutilise leur fiche et leurs statistiques, sans leur attribuer de compte. Appliquez [`20261215000100_add_club_guest_to_match.sql`](supabase/migrations/20261215000100_add_club_guest_to_match.sql) après la migration des invités persistants pour activer cette inscription.
 
+## Navigation mobile
+
+L’espace connecté s’ouvre sur **Accueil**, avec le prochain match et le dernier résultat du club actif, puis les autres matchs à venir en liste. **Club** regroupe le calendrier, l’effectif et l’accès aux discussions, dont les non-lus restent signalés dans la navigation. **Profil** affiche la grande carte personnelle, la note globale actuelle et les statistiques existantes du club.
+
+Le direct n’a plus d’onglet permanent : lancez un match depuis ses détails pour ouvrir `/app/matches/:matchId/live`. Un match en cours ou en pause reste accessible depuis l’accueil et le calendrier. Après sa clôture, le résumé s’ouvre dans Club. Les anciens liens de calendrier, d’effectif et de direct sont redirigés en conservant leur contexte.
+
+Les joueurs sont représentés par une carte commune avec leur nom et leur note globale actuelle, y compris dans le vote public invité. Une note indisponible est affichée `—`, jamais inventée. L’interface utilise uniquement un thème sombre.
+
+Pour les notes du vote invité, appliquez [`20261218000100_guest_match_player_ratings.sql`](supabase/migrations/20261218000100_guest_match_player_ratings.sql), après les migrations précédentes et avant de déployer le client. La nouvelle RPC expose seulement les identifiants et notes des participants au match terminé désigné par un lien de vote valide ; elle ne donne pas accès au reste de l’effectif ni aux statistiques détaillées. Un échec de chargement des notes est annoncé sans bloquer le vote.
+
+Le scénario transactionnel associé s’exécute sur une base de test à jour avec :
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/guest_match_player_ratings.sql
+```
+
 ## Composition automatique
 
 Appliquez les migrations dans l'ordre jusqu'à `20261215000400_single_match_composition.sql`, avant de déployer le client. Si les migrations de composition précédentes sont déjà appliquées, seule cette dernière est nécessaire pour passer à la composition unique ; elle supprime le scrutin et conserve les équipes enregistrées.

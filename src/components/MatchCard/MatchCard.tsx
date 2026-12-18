@@ -10,6 +10,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useState } from "react";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 import type { FormEvent, MouseEvent } from "react";
 import type { MatchSlot, OrganizationMember } from "../../types";
 import "./MatchCard.css";
@@ -28,6 +29,7 @@ export type MatchCardProps = {
   onAddPlayer?: (playerId: string) => Promise<boolean>;
   onAddGuest?: (guestName: string) => void;
   onEdit?: () => void;
+  showAttendeePreview?: boolean;
 };
 
 export function MatchCard({
@@ -44,6 +46,7 @@ export function MatchCard({
   onAddPlayer,
   onAddGuest,
   onEdit,
+  showAttendeePreview = true,
 }: MatchCardProps) {
   const [isAttendeeFormOpen, setIsAttendeeFormOpen] = useState(false);
   const isSignedUp = match.attendees.includes(currentAttendeeId);
@@ -59,7 +62,7 @@ export function MatchCard({
     canManageAttendees ||
     match.createdBy === currentAttendeeId ||
     !isRegistrationOpen;
-  const showAttendees = isRegistrationOpen && !canOpenDetails;
+  const showAttendees = showAttendeePreview && isRegistrationOpen && !canOpenDetails;
   const liveScore = [
     match.goals?.filter((goal) => goal.team === 0).length ?? 0,
     match.goals?.filter((goal) => goal.team === 1).length ?? 0,
@@ -296,21 +299,18 @@ export function MatchCard({
           >
             {match.attendees.length > 0 ? (
               <div
-                className="flex min-h-7.5 items-center pb-4"
+                className="flex min-h-7.5 flex-wrap items-center gap-2 pb-4"
                 aria-label="Joueurs inscrits"
               >
                 {match.attendees.slice(0, 5).map((id) => {
                   const name = playerNames[id] ?? "Joueur";
                   return (
                     <span
-                      className="-mr-1.25 grid size-6.25 place-items-center rounded-full border-2 border-(--line) bg-(--bg-elevated) text-[7px] font-bold text-(--text-secondary)"
+                      className="min-w-0"
                       key={id}
                       title={name}
                     >
-                      {name
-                        .split(" ")
-                        .map((part) => part[0])
-                        .join("")}
+                      <PlayerCard playerId={id} name={name} />
                     </span>
                   );
                 })}

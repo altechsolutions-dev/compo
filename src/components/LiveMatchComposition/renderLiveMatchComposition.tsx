@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowLeftRight, Check, Pencil, Shirt, X } from "lucide-react";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 
 export type LiveMatchCompositionOptions = {
   teams: [string[], string[]];
@@ -136,7 +137,7 @@ function LiveMatchCompositionView({
                       aria-label={
                         isEditing
                           ? `Sélectionner ${playerNames[id] ?? "Joueur"} dans l'équipe ${isRedTeam ? "rouge" : "bleue"}`
-                          : undefined
+                          : playerNames[id] ?? "Joueur"
                       }
                       aria-pressed={
                         isEditing && selectedPlayers[teamIndex] === id
@@ -147,7 +148,7 @@ function LiveMatchCompositionView({
                       type="button"
                     >
                       <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                        {playerNames[id] ?? "Joueur"}
+                        <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
                       </span>
                       <span
                         aria-hidden="true"

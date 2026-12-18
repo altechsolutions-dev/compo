@@ -1,8 +1,7 @@
 import {
-  CalendarDays,
+  House,
   ChevronDown,
-  CircleDot,
-  MessageCircle,
+  UserRound,
   Download,
   MoreHorizontal,
   Share2,
@@ -79,7 +78,7 @@ export function DashboardHeader({
     <header className="dashboard-header relative grid min-h-15 grid-cols-[1fr_auto_1fr] items-center border-b border-(--line) max-[680px]:grid-cols-[1fr_auto] max-[680px]:gap-y-1.5 max-[680px]:py-2">
       <Link
         className="inline-flex items-center gap-2.25 text-[19px] font-bold text-(--ink) no-underline"
-        to="/app/matches"
+        to="/app/home"
         aria-label="Compo, accueil"
       >
         <img
@@ -94,60 +93,36 @@ export function DashboardHeader({
         role="tablist"
       >
         <button
-          className={`relative inline-flex h-12.25 cursor-pointer items-center gap-2 border-0 bg-transparent text-xs ${activeView === "matches" ? "font-semibold text-(--ink) after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-(--team-b-blue) after:content-['']" : "text-(--muted)"}`}
-          onClick={() => onNavigate("matches")}
+          className={`relative inline-flex h-12.25 cursor-pointer items-center gap-2 border-0 bg-transparent text-sm ${activeView === "home" ? "font-semibold text-(--ink)" : "text-(--muted)"}`}
+          onClick={() => onNavigate("home")}
           type="button"
           role="tab"
-          aria-selected={activeView === "matches"}
+          aria-selected={activeView === "home"}
         >
-          <CalendarDays size={16} />
-          <span>Matchs</span>
+          <House size={20} />
+          <span>Accueil</span>
         </button>
         <button
-          className={`relative inline-flex h-12.25 cursor-pointer items-center gap-2 border-0 bg-transparent text-xs ${activeView === "live" ? "font-semibold text-(--ink) after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-(--team-b-blue) after:content-['']" : "text-(--muted)"}`}
-          onClick={() => onNavigate("live")}
-          type="button"
-          role="tab"
-          aria-selected={activeView === "live"}
-        >
-          <CircleDot
-            aria-hidden="true"
-            className="text-(--team-a-red)"
-            size={16}
-          />
-          <span>En direct</span>
-        </button>
-        <button
-          className={`relative inline-flex h-12.25 cursor-pointer items-center gap-2 border-0 bg-transparent text-xs ${activeView === "discussions" ? "font-semibold text-(--ink) after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-(--team-b-blue) after:content-['']" : "text-(--muted)"}`}
-          onClick={() => onNavigate("discussions")}
-          type="button"
-          role="tab"
-          aria-selected={activeView === "discussions"}
-          aria-label={
-            unreadDiscussionCount > 0
-              ? "Discussions, messages non lus"
-              : "Discussions"
-          }
-        >
-          <MessageCircle size={16} />
-          <span>Discussions</span>
-          {unreadDiscussionCount > 0 && (
-            <span
-              aria-hidden="true"
-              className="relative -top-0.5 size-2 shrink-0 rounded-full bg-(--team-a-red) ring-2 ring-(--bg-main)"
-            />
-          )}
-        </button>
-        <button
-          className={`relative inline-flex h-12.25 cursor-pointer items-center gap-2 border-0 bg-transparent text-xs ${activeView === "organization" ? "font-semibold text-(--ink) after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-(--team-b-blue) after:content-['']" : "text-(--muted)"}`}
+          className={`relative inline-flex h-12.25 cursor-pointer items-center gap-2 border-0 bg-transparent text-sm ${activeView === "organization" ? "font-semibold text-(--ink)" : "text-(--muted)"}`}
           onClick={() => onNavigate("organization")}
           type="button"
           role="tab"
           aria-selected={activeView === "organization"}
-          aria-label={`Club, ${organizationMemberCount} membres`}
+          aria-label={`Club, ${organizationMemberCount} membres${unreadDiscussionCount > 0 ? ", messages non lus" : ""}`}
         >
-          <Users size={16} />
+          <Users aria-hidden="true" size={20} />
           <span>Club</span>
+          {unreadDiscussionCount > 0 && <span className="size-2 rounded-full bg-(--team-b-blue)" aria-hidden="true" />}
+        </button>
+        <button
+          className={`relative inline-flex h-12.25 cursor-pointer items-center gap-2 border-0 bg-transparent text-sm ${activeView === "profile" ? "font-semibold text-(--ink)" : "text-(--muted)"}`}
+          onClick={() => onNavigate("profile")}
+          type="button"
+          role="tab"
+          aria-selected={activeView === "profile"}
+        >
+          <UserRound size={20} />
+          <span>Profil</span>
         </button>
       </nav>
       <div

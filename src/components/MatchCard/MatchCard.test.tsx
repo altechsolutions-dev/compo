@@ -67,8 +67,8 @@ describe("MatchCard", () => {
     expect(
       screen.queryByRole("button", { name: "Voir les détails du match" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByTitle("Alex Martin")).toHaveTextContent("AM");
-    expect(screen.getByTitle("Sarah Doe")).toHaveTextContent("SD");
+    expect(screen.getByTitle("Alex Martin")).toHaveTextContent("Alex Martin");
+    expect(screen.getByTitle("Sarah Doe")).toHaveTextContent("Sarah Doe");
     expect(
       screen.getByRole("button", { name: /Afficher les inscrits du match/ }),
     ).toHaveAttribute("aria-expanded", "true");

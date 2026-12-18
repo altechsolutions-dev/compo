@@ -28,8 +28,8 @@ export default defineConfig({
         name: "Compo",
         short_name: "Compo",
         description: "Votre espace de création.",
-        theme_color: "#f3f5f0",
-        background_color: "#f3f5f0",
+        theme_color: "#121518",
+        background_color: "#121518",
         display: "standalone",
         start_url: "/",
         icons: [

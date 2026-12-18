@@ -20,8 +20,8 @@ export function getAuthenticatedDestination(
     new URLSearchParams(search).get("invite")?.trim() ||
     pendingInviteCode.trim();
   return inviteCode
-    ? `/app/matches?invite=${encodeURIComponent(inviteCode)}`
-    : "/app/matches";
+    ? `/app/home?invite=${encodeURIComponent(inviteCode)}`
+    : "/app/home";
 }
 
 export function useAuth() {

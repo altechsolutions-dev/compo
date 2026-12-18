@@ -1,4 +1,5 @@
 import type { MatchGoal } from "../../types";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 import { MatchTeamHeading, MatchTeamPlayer } from "../MatchDetails/MatchTeamDisplay";
 
 type MatchGoalTotalsProps = {
@@ -69,7 +70,7 @@ export function MatchGoalTotals({
                     <li key={id}>
                       <MatchTeamPlayer teamIndex={group.teamIndex}>
                         <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-                          {playerNames[id] ?? "Joueur"}
+                          <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
                         </span>
                         <span className="ml-auto shrink-0 pl-2 tabular-nums">
                           {count}

@@ -3,158 +3,55 @@ import { useOutletContext, useSearchParams } from "react-router-dom";
 import { DashboardHero } from "../../components/DashboardHero/DashboardHero";
 import { MatchList } from "../../components/MatchList/MatchList";
 import { OrganizationRequired } from "../../components/OrganizationRequired/OrganizationRequired";
-import { MatchDrawerContainer } from "../../containers/MatchDrawerContainer/MatchDrawerContainer";
 import type { WorkspaceRouteContext } from "../WorkspaceLayout/WorkspaceRouteContext";
 
 export function MatchesPage() {
-  const [searchParams] = useSearchParams();
-  const autoOpenedMatchId = useRef("");
-  const linkedMatchId = searchParams.get("match");
-  const {
-    organization,
-    organizationId,
-    isLoadingOrganizations,
-    matchCount,
-    onCreateMatch,
-    matches,
-    allMatches,
-    selectedMatchId,
-    currentAttendeeId,
-    matchRegistering,
-    matchFilter,
-    matchNotice,
-    onFilterChange,
-    onOpenMatch,
-    onOpenDiscussion,
-    onRegisterForMatch,
-    onRemoveAttendeeFromMatch,
-    onAddPlayerToMatch,
-    onAddGuestToMatch,
-    onEditMatch,
-    onCancelMatch,
-    onStartMatch,
-    onSaveScheduledMatchTeams,
-    onRecordGoal,
-    manOfTheMatchPoll,
-    manOfTheMatchPollLoading,
-    manOfTheMatchVoteSaving,
-    manOfTheMatchVoteError,
-    onVoteForManOfTheMatch,
-    guestVoteLinks,
-    guestVoteLinksError,
-    onGenerateGuestVoteLinks,
-    currentUserId,
-    isOrganizationOwner,
-    drawerMatch,
-    drawerMounted,
-    drawerOpen,
-    playerNames,
-    members,
-    composeTeams,
-    onCloseDrawer,
-    onJoinWithCode,
-  } = useOutletContext<WorkspaceRouteContext>();
-
+  const [params] = useSearchParams();
+  const openedMatch = useRef("");
+  const matchId = params.get("match");
+  const c = useOutletContext<WorkspaceRouteContext>();
+  const onOpenMatch = c.onOpenMatch;
+  const linkedMatchExists = Boolean(matchId && c.allMatches.some((match) => match.id === matchId));
   useEffect(() => {
-    if (
-      !linkedMatchId ||
-      autoOpenedMatchId.current === linkedMatchId ||
-      !allMatches.some((match) => match.id === linkedMatchId)
-    ) {
-      return;
-    }
+    if (!matchId || !linkedMatchExists || openedMatch.current === matchId) return;
+    openedMatch.current = matchId;
+    onOpenMatch(matchId);
+  }, [matchId, linkedMatchExists, onOpenMatch]);
 
-    autoOpenedMatchId.current = linkedMatchId;
-    onOpenMatch(linkedMatchId);
-  }, [allMatches, linkedMatchId, onOpenMatch]);
-
-  if (isLoadingOrganizations) {
-    return (
-      <section
-        className="grid min-h-80 place-items-center border-b border-(--line) px-6 py-16 text-center text-sm text-(--text-secondary)"
-        role="status"
-      >
-        Chargement de votre club…
-      </section>
-    );
+  if (c.isLoadingOrganizations) return <p role="status">Chargement de votre club…</p>;
+  if (!c.organizationId && !c.organization.trim()) {
+    return <OrganizationRequired onJoinWithCode={c.onJoinWithCode} />;
   }
-
-  if (!organizationId && !organization.trim()) {
-    return <OrganizationRequired onJoinWithCode={onJoinWithCode} />;
-  }
-
-  const latestFinishedMatch = allMatches
-    .filter((match) => match.status === "finished")
-    .sort((first, second) =>
-      `${second.date}T${second.time}`.localeCompare(
-        `${first.date}T${first.time}`,
-      ),
-    )[0];
-
+  const matches = [...c.matches].sort((a, b) => c.matchFilter === "finished"
+    ? `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`)
+    : `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
   return (
     <>
-      <DashboardHero
-        organization={organization}
-        matchCount={matchCount}
-        activeView="matches"
-        onCreateMatch={onCreateMatch}
-      />
-      <div className="match-layout grid grid-cols-1 items-start gap-8 pb-12 max-[680px]:gap-6 max-[680px]:pb-7.5">
-        <MatchList
-          matches={matches}
-          totalMatchCount={
-            matchFilter === "finished"
-              ? allMatches.filter((match) => match.status === "finished").length
-              : matchCount
-          }
-          selectedMatchId={selectedMatchId}
-          currentAttendeeId={currentAttendeeId}
-          canManageAttendees={isOrganizationOwner}
-          matchRegistering={matchRegistering}
-          playerNames={playerNames}
-          members={members}
-          filter={matchFilter}
-          notice={matchNotice}
-          latestFinishedMatch={latestFinishedMatch}
-          onFilterChange={onFilterChange}
-          onOpenMatch={onOpenMatch}
-          onOpenDiscussion={onOpenDiscussion}
-          onRegister={onRegisterForMatch}
-          onAddPlayer={onAddPlayerToMatch}
-          onAddGuest={onAddGuestToMatch}
-          onEditMatch={onEditMatch}
-        />
-        <MatchDrawerContainer
-          match={drawerMatch}
-          mounted={drawerMounted}
-          open={drawerOpen}
-          currentAttendeeId={currentAttendeeId}
-          isRegistering={matchRegistering}
-          playerNames={playerNames}
-          composeTeams={composeTeams}
-          onClose={onCloseDrawer}
-          onRegister={onRegisterForMatch}
-          canManageAttendees={
-            isOrganizationOwner || drawerMatch?.createdBy === currentUserId
-          }
-          onRemoveAttendee={onRemoveAttendeeFromMatch}
-          onCancelMatch={onCancelMatch}
-          onStartMatch={onStartMatch}
-          onSaveScheduledMatchTeams={onSaveScheduledMatchTeams}
-          onRecordGoal={onRecordGoal}
-          manOfTheMatchPoll={manOfTheMatchPoll}
-          manOfTheMatchPollLoading={manOfTheMatchPollLoading}
-          manOfTheMatchVoteSaving={manOfTheMatchVoteSaving}
-          manOfTheMatchVoteError={manOfTheMatchVoteError}
-          onVoteForManOfTheMatch={onVoteForManOfTheMatch}
-          guestVoteLinks={guestVoteLinks}
-          guestVoteLinksError={guestVoteLinksError}
-          canManageGuestVoteLinks={
-            isOrganizationOwner || drawerMatch?.createdBy === currentUserId
-          }
-          onGenerateGuestVoteLinks={onGenerateGuestVoteLinks}
-        />
-      </div>
+      <DashboardHero organization={c.organization} matchCount={c.matchCount} activeView="matches" onCreateMatch={c.onCreateMatch} />
+      {c.isLoadingMatches ? <p role="status">Chargement des matchs…</p> : (
+        <div className="py-6">
+          {matchId && !linkedMatchExists && !c.matchNotice && <p role="alert">Ce match n’est pas disponible dans ce club.</p>}
+          <MatchList
+            matches={matches}
+            totalMatchCount={c.matchFilter === "finished" ? c.allMatches.filter((match) => match.status === "finished").length : c.matchCount}
+            selectedMatchId={c.selectedMatchId}
+            currentAttendeeId={c.currentAttendeeId}
+            canManageAttendees={c.isOrganizationOwner}
+            matchRegistering={c.matchRegistering}
+            playerNames={c.playerNames}
+            members={c.members}
+            filter={c.matchFilter}
+            notice={c.matchNotice}
+            onFilterChange={c.onFilterChange}
+            onOpenMatch={c.onOpenMatch}
+            onOpenDiscussion={c.onOpenDiscussion}
+            onRegister={c.onRegisterForMatch}
+            onAddPlayer={c.onAddPlayerToMatch}
+            onAddGuest={c.onAddGuestToMatch}
+            onEditMatch={c.onEditMatch}
+          />
+        </div>
+      )}
     </>
   );
 }

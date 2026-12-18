@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModalManager } from "../../components/ModalManager/ModalManager";
+import { WorkspaceMatchDrawer } from "../../containers/WorkspaceMatchDrawer/WorkspaceMatchDrawer";
+import { PlayerRatingsContext } from "../../components/PlayerCard/PlayerRatingsContext";
+import type { DashboardView } from "../../components/DashboardHero/DashboardHero";
 import { useMatchActions } from "../../hooks/useMatchActions/useMatchActions";
 import { useMatches } from "../../hooks/useMatches/useMatches";
+import { useOrganizationPlayerStats } from "../../hooks/useOrganizationPlayerStats/useOrganizationPlayerStats";
 import { useOrganizationWorkflow } from "../../hooks/useOrganizationWorkflow/useOrganizationWorkflow";
 import { useAuthContext } from "../../hooks/useAuth/AuthContext";
 import { supabase } from "../../lib/supabase/supabase";
@@ -18,7 +22,6 @@ import type {
   MatchSlot,
   MatchManOfTheMatchPoll,
   GuestMatchVoteLink,
-  OrganizationPlayerStats,
 } from "../../types";
 
 type InstallPromptEvent = Event & {
@@ -51,10 +54,9 @@ function describeError(error: unknown) {
 
 export function WorkspaceLayout() {
   const location = useLocation();
-  const isOrganizationView = location.pathname.endsWith("/organizations");
+  const isOrganizationView = location.pathname === "/app/club";
   const navigate = useNavigate();
   const auth = useAuthContext();
-  const [playerStats, setPlayerStats] = useState<OrganizationPlayerStats[]>([]);
   const [unreadDiscussionState, setUnreadDiscussionState] = useState<{
     organizationId: string | null;
     count: number;
@@ -64,7 +66,6 @@ export function WorkspaceLayout() {
   const onDiscussionRead = useCallback(() => {
     setUnreadDiscussionRefreshVersion((version) => version + 1);
   }, []);
-  const [playerStatsNotice, setPlayerStatsNotice] = useState("");
   const [manOfTheMatchPoll, setManOfTheMatchPoll] =
     useState<MatchManOfTheMatchPoll | null>(null);
   const [manOfTheMatchPollLoading, setManOfTheMatchPollLoading] =
@@ -149,6 +150,15 @@ export function WorkspaceLayout() {
     session && unreadDiscussionState.organizationId === organizationId
       ? unreadDiscussionState.count
       : 0;
+  const { playerStats, playerStatsNotice, isLoadingPlayerStats } = useOrganizationPlayerStats(
+    organizationId,
+    `${location.pathname}:${Boolean(manOfTheMatchPoll?.isComplete)}`,
+  );
+  const playerRatings = Object.fromEntries(
+    supabase
+      ? playerStats.map((stats) => [stats.user_id, stats.overall_rating])
+      : players.map((player) => [player.id, playerRating(player)]),
+  );
 
   useEffect(() => {
     const client = supabase;
@@ -178,39 +188,6 @@ export function WorkspaceLayout() {
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [organizationId, session, unreadDiscussionRefreshVersion]);
-
-  useEffect(() => {
-    const client = supabase;
-    if (!client || !organizationId) {
-      setPlayerStats([]);
-      setPlayerStatsNotice("");
-      return;
-    }
-
-    let cancelled = false;
-    setPlayerStats([]);
-    setPlayerStatsNotice("");
-    void client
-      .from("players")
-      .select(
-        "user_id, overall_rating, matches_played, wins, draws, losses, man_of_the_match_count, best_scorer_count, best_defender_count, best_goalkeeper_count, goals",
-      )
-      .eq("organization_id", organizationId)
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          setPlayerStatsNotice(
-            `Impossible de charger les statistiques des joueurs : ${error.message}`,
-          );
-          return;
-        }
-        setPlayerStats((data ?? []) as OrganizationPlayerStats[]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [organizationId, isOrganizationView]);
 
   useEffect(() => {
     if (!isOrganizationView) return;
@@ -308,31 +285,6 @@ export function WorkspaceLayout() {
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [matchDrawerOpen, selectedMatch?.id, selectedMatch?.status, session]);
-
-  useEffect(() => {
-    if (!supabase || !organizationId || !manOfTheMatchPoll?.isComplete) return;
-    let cancelled = false;
-    void supabase
-      .from("players")
-      .select(
-        "user_id, overall_rating, matches_played, wins, draws, losses, man_of_the_match_count, best_scorer_count, best_defender_count, best_goalkeeper_count, goals",
-      )
-      .eq("organization_id", organizationId)
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          setPlayerStatsNotice(
-            `Impossible d’actualiser les statistiques des joueurs : ${error.message}`,
-          );
-          return;
-        }
-        setPlayerStats((data ?? []) as OrganizationPlayerStats[]);
-        setPlayerStatsNotice("");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [organizationId, manOfTheMatchPoll?.isComplete]);
 
   async function voteForManOfTheMatch(candidateId: string) {
     if (!supabase || !selectedMatch || manOfTheMatchVoteSaving) return;
@@ -479,7 +431,7 @@ export function WorkspaceLayout() {
       setEditingMatchId(null);
       setModal(null);
     },
-    showMatchesView: () => navigate("/app/matches"),
+    showMatchesView: () => navigate("/app/club"),
   });
 
   function installApp() {
@@ -526,6 +478,7 @@ export function WorkspaceLayout() {
         copyNotice,
         onClose: () => setModal(null),
         onSelectOrganization: (item) => {
+          closeMatchDrawer();
           setMatchNotice("");
           void selectOrganization(item);
         },
@@ -563,17 +516,11 @@ export function WorkspaceLayout() {
     isSignedIn: Boolean(session),
     canShareInvite: Boolean(organizationId && inviteCode),
     canInstall: Boolean(installPrompt),
-    onNavigate: (
-      nextView: "matches" | "live" | "discussions" | "organization",
-    ) =>
+    onNavigate: (nextView: DashboardView) =>
       navigate(
-        nextView === "matches"
-          ? "/app/matches"
-          : nextView === "live"
-            ? "/app/live"
-            : nextView === "discussions"
-              ? "/app/discussions"
-              : "/app/organizations",
+        nextView === "home" ? "/app/home"
+          : nextView === "profile" ? "/app/profile"
+          : nextView === "discussions" ? "/app/discussions" : "/app/club",
       ),
     onChooseOrganization: () => setModal("organizations"),
     onShareInvite: () => openInviteDialog(organization, inviteCode),
@@ -593,6 +540,9 @@ export function WorkspaceLayout() {
   };
 
   const routeContext: WorkspaceRouteContext = {
+    isLoadingMatches: matchState.isLoadingMatches,
+    isLoadingPlayerStats,
+    unreadDiscussionCount,
     organization,
     organizationId,
     isLoadingOrganizations,
@@ -618,7 +568,8 @@ export function WorkspaceLayout() {
     onOpenMatch: (matchId: string) => {
       const match = matchState.allMatches.find((item) => item.id === matchId);
       if (match?.status === "in_progress" || match?.status === "paused") {
-        navigate(`/app/live?match=${encodeURIComponent(matchId)}`);
+        closeMatchDrawer();
+        navigate(`/app/matches/${encodeURIComponent(matchId)}/live`);
         return;
       }
       if (
@@ -662,7 +613,10 @@ export function WorkspaceLayout() {
     },
     onStartMatch: async (matchId, teams) => {
       const started = await startMatch(matchId, teams);
-      if (started) navigate(`/app/live?match=${encodeURIComponent(matchId)}`);
+      if (started) {
+        closeMatchDrawer();
+        navigate(`/app/matches/${encodeURIComponent(matchId)}/live`);
+      }
       return started;
     },
     onSaveScheduledMatchTeams: saveScheduledMatchTeams,
@@ -672,24 +626,8 @@ export function WorkspaceLayout() {
         if (!updated || action !== "finish") return;
 
         void notifyMatchEvent("match_finished", matchId);
-        navigate(`/app/matches?match=${encodeURIComponent(matchId)}`);
+        navigate(`/app/club?match=${encodeURIComponent(matchId)}`);
 
-        if (!supabase || !organizationId) return;
-
-        const { data, error } = await supabase
-          .from("players")
-          .select(
-            "user_id, overall_rating, matches_played, wins, draws, losses, man_of_the_match_count, best_scorer_count, best_defender_count, best_goalkeeper_count, goals",
-          )
-          .eq("organization_id", organizationId);
-        if (error) {
-          setPlayerStatsNotice(
-            `Impossible d’actualiser les statistiques des joueurs : ${error.message}`,
-          );
-          return;
-        }
-        setPlayerStats((data ?? []) as OrganizationPlayerStats[]);
-        setPlayerStatsNotice("");
       })();
     },
     onResetMatch: (matchId) => resetMatch(matchId),
@@ -740,10 +678,16 @@ export function WorkspaceLayout() {
 
   return (
     <>
-      <DashboardLayout {...layout}>
-        <Outlet context={routeContext} />
-      </DashboardLayout>
-      {modalManager}
+      <PlayerRatingsContext value={playerRatings}>
+        <DashboardLayout {...layout}>
+          {playerStatsNotice && location.pathname !== "/app/club" && location.pathname !== "/app/profile" && (
+            <p role="alert" className="my-4 text-sm text-(--text-secondary)">{playerStatsNotice}</p>
+          )}
+          <Outlet context={routeContext} />
+        </DashboardLayout>
+        <WorkspaceMatchDrawer context={routeContext} />
+        {modalManager}
+      </PlayerRatingsContext>
     </>
   );
 }

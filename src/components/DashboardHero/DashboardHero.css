@@ -1,82 +1,10 @@
-@layer components {
-  .dashboard-hero {
-    isolation: isolate;
-    overflow-x: clip;
-  }
-
-  .dashboard-hero > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  .dashboard-hero::after {
-    position: absolute;
-    z-index: 0;
-    top: -165px;
-    right: 8%;
-    width: 280px;
-    aspect-ratio: 1;
-    border: 1px solid rgba(0, 199, 213, 0.08);
-    border-radius: 50%;
-    content: "";
-    pointer-events: none;
-  }
-
-  @media (max-width: 680px) {
-    .dashboard-hero::after {
-      right: -28%;
-      width: 220px;
-    }
-  }
+.dashboard-hero {
+  min-height: 0;
+  padding-block: 1.75rem;
+  gap: 1rem;
 }
 
-@media (min-width: 681px) and (max-width: 1024px),
-  (orientation: landscape) and (min-width: 1025px) and (max-width: 1366px) {
-  .dashboard-hero {
-    min-height: 250px;
-    gap: 2rem;
-    padding-block: 2.5rem;
-  }
-
-  .dashboard-hero h1 {
-    font-size: 46px;
-  }
-
-  .dashboard-hero p {
-    max-width: 32rem;
-  }
-}
-
-@media (orientation: landscape) and (max-width: 1366px) {
-  .dashboard-hero {
-    min-height: 0;
-    align-items: flex-start;
-    gap: 1rem;
-    padding-block: 1.5rem;
-  }
-
-  .dashboard-hero h1 {
-    font-size: 30px;
-  }
-
-  .dashboard-hero > div > p:last-child {
-    display: none;
-  }
-
-  .dashboard-hero > button {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    align-self: flex-end;
-    padding: 0;
-  }
-
-  .dashboard-hero > button > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
+.dashboard-hero h1 {
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  line-height: 1.2;
 }

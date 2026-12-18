@@ -1,5 +1,6 @@
 import { ArrowUpRight, CalendarDays, Goal } from "lucide-react";
 import type { MatchSlot } from "../../types";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 
 type FinishedMatchesListProps = {
   matches: MatchSlot[];
@@ -77,9 +78,9 @@ export function FinishedMatchesList({
                     Équipe bleue
                   </p>
                   <p className="mb-0 mt-1 truncate text-xs text-(--text-secondary)">
-                    {teams[1]
-                      .map((id) => playerNames[id] ?? "Joueur")
-                      .join(", ") || "Composition non enregistrée"}
+                    {teams[1].length ? teams[1].map((id) =>
+                      <PlayerCard key={id} playerId={id} name={playerNames[id] ?? "Joueur"} />,
+                    ) : "Composition non enregistrée"}
                   </p>
                 </div>
                 <p
@@ -95,9 +96,9 @@ export function FinishedMatchesList({
                     Équipe rouge
                   </p>
                   <p className="mb-0 mt-1 truncate text-xs text-(--text-secondary)">
-                    {teams[0]
-                      .map((id) => playerNames[id] ?? "Joueur")
-                      .join(", ") || "Composition non enregistrée"}
+                    {teams[0].length ? teams[0].map((id) =>
+                      <PlayerCard key={id} playerId={id} name={playerNames[id] ?? "Joueur"} />,
+                    ) : "Composition non enregistrée"}
                   </p>
                 </div>
               </div>
@@ -111,7 +112,7 @@ export function FinishedMatchesList({
                         key={goal.id}
                       >
                         <Goal aria-hidden="true" size={13} />
-                        {playerNames[goal.scorerId] ?? "Joueur"}
+                        <PlayerCard playerId={goal.scorerId} name={playerNames[goal.scorerId] ?? "Joueur"} />
                         <time className="font-mono text-(--text-secondary)">
                           {formatClock(goal.elapsedSeconds)}
                         </time>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeftRight, Check, CircleDot, Pencil, RefreshCw } from "lucide-react";
 import type { MatchSlot } from "../../types";
 import { MatchTeamHeading, MatchTeamPlayer } from "./MatchTeamDisplay";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 
 type MatchTeamCompositionProps = {
   className?: string;
@@ -119,7 +120,7 @@ export function MatchTeamComposition({
                         type="button"
                       >
                         <span className="overflow-hidden text-ellipsis whitespace-nowrap">
-                          {playerNames[id] ?? `Joueur ${playerIndex + 1}`}
+                          <PlayerCard playerId={id} name={playerNames[id] ?? `Joueur ${playerIndex + 1}`} />
                         </span>
                         <span
                           aria-hidden="true"
@@ -130,7 +131,7 @@ export function MatchTeamComposition({
                       </button>
                     ) : (
                       <span className="overflow-hidden text-ellipsis whitespace-nowrap">
-                        {playerNames[id] ?? `Joueur ${playerIndex + 1}`}
+                        <PlayerCard playerId={id} name={playerNames[id] ?? `Joueur ${playerIndex + 1}`} />
                       </span>
                     )}
                   </MatchTeamPlayer>

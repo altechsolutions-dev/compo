@@ -1,4 +1,5 @@
 import { Check, Trophy } from "lucide-react";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 
 type MatchVoteCandidatesProps = {
   candidates: string[];
@@ -53,7 +54,7 @@ export function MatchVoteCandidates({
       >
         <span className="min-w-0">
           <span className={`block truncate text-sm font-bold ${teamColorClass}`}>
-            {playerNames[candidateId] ?? "Joueur"}
+            <PlayerCard playerId={candidateId} name={playerNames[candidateId] ?? "Joueur"} />
           </span>
           {isSelected && (
             <span className="mt-1 block text-[9px] font-bold uppercase tracking-[0.8px]">
@@ -127,7 +128,7 @@ export function MatchVoteWinners({
         return (
           <li className={`flex min-h-14 items-center gap-3 border px-4 py-3 text-sm font-bold ${teamClass}`} key={id}>
             <Trophy aria-hidden="true" size={17} />
-            {playerNames[id] ?? "Joueur"}
+            <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
           </li>
         );
       })}

@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 import {
   ArrowRight,
   Check,
@@ -223,7 +224,7 @@ export function renderMatchDetailsContent({
                 </div>
                 {provisionalLeader && (
                   <p className="mb-4 text-sm font-semibold text-(--text-primary)">
-                    En tête provisoirement : {playerNames[provisionalLeader] ?? "Joueur"}
+                    En tête provisoirement : <PlayerCard playerId={provisionalLeader} name={playerNames[provisionalLeader] ?? "Joueur"} />
                   </p>
                 )}
                 <div
@@ -320,7 +321,7 @@ export function renderMatchDetailsContent({
                         <span
                           className={`font-semibold ${team === 0 ? "text-(--team-a-red)" : team === 1 ? "text-(--team-b-blue)" : "text-(--text-primary)"}`}
                         >
-                          {playerNames[id] ?? "Joueur"}
+                          <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
                         </span>
                       </Fragment>
                     );
@@ -420,19 +421,16 @@ export function renderMatchDetailsContent({
             }}
           />
         </div>
-        <div className="mt-3 flex min-h-7.5 items-center">
+        <div className="mt-3 flex min-h-7.5 flex-wrap items-center gap-2">
           {match.attendees.slice(0, 5).map((id) => {
             const name = playerNames[id] ?? "Joueur";
             return (
               <span
-                className="-mr-1.25 grid size-6.25 place-items-center rounded-full border-2 border-(--border-neutral) bg-(--bg-elevated) text-[7px] font-bold text-(--text-secondary)"
+                className="min-w-0"
                 key={id}
                 title={name}
               >
-                {name
-                  .split(" ")
-                  .map((part) => part[0])
-                  .join("")}
+                <PlayerCard playerId={id} name={name} />
               </span>
             );
           })}
@@ -463,7 +461,7 @@ export function renderMatchDetailsContent({
                     className="flex min-h-9 items-center justify-between gap-2 border-b border-(--line) py-1.5 text-xs text-(--text-primary) last:border-b-0"
                     key={attendeeId}
                   >
-                    <span className="min-w-0 max-w-[75%] truncate">{name}</span>
+                    <PlayerCard playerId={attendeeId} name={name} />
                     <button
                       aria-label={`Retirer ${name} du match`}
                       className="shrink-0 cursor-pointer border border-(--team-a-red)/30 bg-transparent px-2 py-1 text-[10px] font-semibold text-(--team-a-red) hover:bg-(--team-a-red)/5 disabled:cursor-not-allowed disabled:opacity-50"

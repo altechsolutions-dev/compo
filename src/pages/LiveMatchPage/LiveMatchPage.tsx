@@ -9,7 +9,6 @@ import {
   ArrowRightLeft,
   CalendarDays,
   Check,
-  CircleDot,
   Eye,
   Flag,
   Goal,
@@ -20,7 +19,8 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { PlayerCard } from "../../components/PlayerCard/PlayerCard";
 import { Drawer } from "../../components/Drawer/Drawer";
 import { LiveMatchComposition } from "../../components/LiveMatchComposition/renderLiveMatchComposition";
 import { MatchGoalTimeline } from "../../components/MatchGoalTimeline/MatchGoalTimeline";
@@ -163,159 +163,6 @@ function useDialogAccessibility(
   }, [dialogRef, open, triggerRef]);
 }
 
-function MatchLaunchList({
-  matches,
-  context,
-  onStartMatch,
-}: {
-  matches: MatchSlot[];
-  context: WorkspaceRouteContext;
-  onStartMatch: (
-    matchId: string,
-    teams: [string[], string[]],
-  ) => Promise<boolean>;
-}) {
-  const [compositionMatchId, setCompositionMatchId] = useState<string | null>(
-    null,
-  );
-  const [compositionOpen, setCompositionOpen] = useState(false);
-  const compositionDrawer = useDrawerTransition(compositionOpen);
-  const compositionDialogRef = useRef<HTMLElement | null>(null);
-  const compositionTriggerRef = useRef<HTMLElement | null>(null);
-  const compositionMatch = matches.find(
-    (match) => match.id === compositionMatchId,
-  );
-  const compositionTeams: [string[], string[]] = compositionMatch
-    ? (compositionMatch.teams ??
-      context.composeTeams(compositionMatch.attendees))
-    : [[], []];
-
-  useDialogAccessibility(
-    compositionDrawer.open,
-    compositionDialogRef,
-    compositionTriggerRef,
-  );
-
-  function openComposition(match: MatchSlot, trigger: HTMLButtonElement) {
-    compositionTriggerRef.current = trigger;
-    setCompositionMatchId(match.id);
-    setCompositionOpen(true);
-  }
-
-  function closeComposition() {
-    setCompositionOpen(false);
-  }
-
-  return (
-    <section className="pb-10">
-      <header className="border-b border-(--line) py-8 sm:py-10">
-        <p className="mb-3 text-[10px] font-bold tracking-[1.5px] text-(--text-secondary)">
-          EN DIRECT
-        </p>
-        <h1 className="m-0 font-sans text-3xl font-bold leading-tight sm:text-4xl">
-          Matchs à lancer
-        </h1>
-      </header>
-      {context.matchNotice && !compositionDrawer.mounted && (
-        <p className="my-3 text-sm text-(--team-a-red)" role="alert">
-          {context.matchNotice}
-        </p>
-      )}
-      {matches.length === 0 ? (
-        <div className="grid min-h-48 place-content-center justify-items-center gap-3 border-b border-(--line) text-center text-(--text-secondary)">
-          <CircleDot aria-hidden="true" size={26} />
-          <p className="m-0 text-sm">
-            Aucun match complet à lancer pour le moment.
-          </p>
-        </div>
-      ) : (
-        <ol className="m-0 list-none p-0">
-          {matches.map((match) => (
-            <li
-              className="flex flex-col gap-4 border-b border-(--line) py-5 sm:flex-row sm:items-center sm:justify-between"
-              key={match.id}
-            >
-              <div className="min-w-0">
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.7px] text-(--team-b-blue)">
-                  {new Intl.DateTimeFormat("fr-FR", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "long",
-                  })
-                    .format(new Date(`${match.date}T12:00:00`))
-                    .replace(".", "")}
-                  <span className="ml-2 font-semibold text-(--text-primary)">
-                    {match.time}
-                  </span>
-                </p>
-                <h2 className="m-0 truncate text-lg font-bold">
-                  {match.venue}
-                </h2>
-                <p className="mb-0 mt-1 text-xs text-(--text-secondary)">
-                  {match.attendees.length} joueurs
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
-                <button
-                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-(--line) bg-(--bg-elevated) px-3 text-xs font-semibold text-(--text-primary)"
-                  onClick={(event) =>
-                    openComposition(match, event.currentTarget)
-                  }
-                  type="button"
-                >
-                  <Eye aria-hidden="true" size={15} />
-                  Voir la compo
-                </button>
-                <button
-                  aria-label={`Lancer le match de ${match.venue}`}
-                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md bg-(--team-b-blue) px-3 text-xs font-bold text-(--bg-main) transition hover:brightness-110"
-                  onClick={() =>
-                    void onStartMatch(
-                      match.id,
-                      match.teams ?? context.composeTeams(match.attendees),
-                    )
-                  }
-                  type="button"
-                >
-                  <Play aria-hidden="true" size={14} />
-                  Lancer le match
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-      {compositionDrawer.mounted && compositionMatch && (
-        <Drawer
-          mounted={compositionDrawer.mounted}
-          open={compositionDrawer.open}
-          onClose={closeComposition}
-          labelledBy="match-composition-title"
-          panelId="match-composition-drawer"
-          panelRef={compositionDialogRef}
-          backdropClassName="z-50 overflow-hidden"
-          panelClassName="h-full w-full max-w-180 overflow-y-auto border-l border-(--line) bg-(--bg-main) p-8 text-(--text-primary) shadow-[-18px_0_48px_#0005] max-[600px]:max-w-full max-[600px]:border-l-0 max-[600px]:p-5"
-        >
-          {context.matchNotice && (
-            <p className="mb-4 text-sm text-(--team-a-red)" role="alert">
-              {context.matchNotice}
-            </p>
-          )}
-          <LiveMatchComposition
-            teams={compositionTeams}
-            playerNames={context.playerNames}
-            onClose={closeComposition}
-            isEditable
-            onSaveTeams={(nextTeams) =>
-              context.onSaveScheduledMatchTeams(compositionMatch.id, nextTeams)
-            }
-          />
-        </Drawer>
-      )}
-    </section>
-  );
-}
-
 export function LiveMatchPage({
   contextOverride,
 }: {
@@ -324,18 +171,13 @@ export function LiveMatchPage({
   const routeContext = useOutletContext<WorkspaceRouteContext | null>();
   const context = contextOverride ?? routeContext;
   const [searchParams] = useSearchParams();
-  const requestedMatchId = searchParams.get("match");
-  const liveCandidates = (context?.allMatches ?? []).filter(
-    (match) =>
-      (match.status === undefined || match.status === "scheduled") &&
-      match.attendees.length >= match.maxPlayers,
-  );
+  const { matchId } = useParams();
+  const requestedMatchId = matchId ?? searchParams.get("match");
   const activeMatches = (context?.allMatches ?? []).filter(
     (item) => item.status === "in_progress" || item.status === "paused",
   );
-  const match =
-    activeMatches.find((item) => item.id === requestedMatchId) ??
-    activeMatches[0];
+  const requestedMatch = context?.allMatches.find((item) => item.id === requestedMatchId);
+  const match = activeMatches.find((item) => item.id === requestedMatchId);
   const teams: [string[], string[]] =
     match && context
       ? (match.teams ?? context.composeTeams(match.attendees))
@@ -527,7 +369,7 @@ export function LiveMatchPage({
 
   if (!context) return null;
 
-  if (context.isLoadingOrganizations) {
+  if (context.isLoadingOrganizations || context.isLoadingMatches) {
     return (
       <section
         className="grid min-h-80 place-items-center text-sm text-(--text-secondary)"
@@ -543,17 +385,19 @@ export function LiveMatchPage({
   }
 
   if (!match) {
+    if (requestedMatch && requestedMatch.status !== "cancelled") {
+      return <Navigate replace to={`/app/club?match=${encodeURIComponent(requestedMatch.id)}`} />;
+    }
     return (
-      <MatchLaunchList
-        matches={liveCandidates}
-        context={context}
-        onStartMatch={startMatch}
-      />
+      <section className="py-8">
+        <p role="alert">{context.matchNotice || "Ce match en direct n’est pas disponible."}</p>
+        <Link className="inline-flex min-h-11 items-center text-(--team-b-blue)" to="/app/club">Retour au club</Link>
+      </section>
     );
   }
 
   async function resetCurrentMatch() {
-    if (!context) return;
+    if (!context || !match) return;
     setIsResettingMatch(true);
     const reset = await context.onResetMatch(match.id);
     setIsResettingMatch(false);
@@ -586,6 +430,7 @@ export function LiveMatchPage({
     <section
       className={`live-match-page ${canRecordActions ? `live-match-page--active pb-[calc(10rem+env(safe-area-inset-bottom))] sm:pb-10 live-match-page--started live-match-page--adaptive${isLandscape ? " live-match-page--landscape" : ""}` : "pb-10"}`}
     >
+      <Link to="/app/club" className="live-match-back inline-flex min-h-11 items-center text-sm text-(--text-secondary)">← Retour au club</Link>
       {!canRecordActions && (
         <header className="flex flex-wrap items-end justify-between gap-6 border-b border-(--line) py-8 sm:py-10">
           {!canRecordActions && (
@@ -756,7 +601,7 @@ export function LiveMatchPage({
                             type="button"
                           >
                             <span className="min-w-0 wrap-break-word max-[1023px]:whitespace-normal">
-                              {playerName}
+                              <PlayerCard playerId={playerId} name={playerName} />
                             </span>
                             <Goal
                               aria-hidden="true"
@@ -944,7 +789,7 @@ export function LiveMatchPage({
                           type="button"
                         >
                           <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                            {playerName}
+                            <PlayerCard playerId={id} name={playerName} />
                           </span>
                           <span
                             aria-hidden="true"
@@ -1092,7 +937,7 @@ export function LiveMatchPage({
                                 type="button"
                               >
                                 <span className="min-w-0 truncate">
-                                  {playerName}
+                                  <PlayerCard playerId={playerId} name={playerName} />
                                 </span>
                                 <Goal aria-hidden="true" size={18} />
                               </button>
