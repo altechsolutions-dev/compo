@@ -166,12 +166,14 @@ describe("MatchDetailsContent", () => {
       }),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Me désister" }));
+    const attendees = screen.getByRole("list", { name: "Joueurs inscrits" });
+    expect(within(attendees).getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(within(attendees).getByRole("button", { name: "Me désister" }));
 
     expect(onRemoveAttendee).toHaveBeenCalledWith("alex");
   });
 
-  it("permet au propriétaire de retirer un inscrit", () => {
+  it("permet au propriétaire de retirer un inscrit depuis sa carte sans liste dupliquée", () => {
     const onRemoveAttendee = vi.fn();
     render(
       renderMatchDetailsContent({
@@ -191,12 +193,68 @@ describe("MatchDetailsContent", () => {
       }),
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retirer Sarah Benali du match" }),
-    );
+    const attendees = screen.getByRole("list", { name: "Joueurs inscrits" });
+    const removeButton = within(attendees).getByRole("button", {
+      name: "Retirer Sarah Benali du match",
+    });
+    expect(removeButton.closest(".player-card")).toHaveTextContent("Sarah Benali");
+    expect(within(attendees).getAllByText("Sarah Benali")).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "Gestion des joueurs inscrits" })).not.toBeInTheDocument();
+    fireEvent.click(removeButton);
 
     expect(onRemoveAttendee).toHaveBeenCalledWith("sarah");
   });
+
+  it("affiche aussi les inscrits après le cinquième et désactive le retrait pendant l’enregistrement", () => {
+    const onRemoveAttendee = vi.fn();
+    const renderDetails = (isRegistering: boolean) => renderMatchDetailsContent({
+      match: {
+        ...match,
+        maxPlayers: 10,
+        attendees: [...match.attendees, "joueur-5", "invite-6"],
+        attendeeNames: { "invite-6": "Loïc Invité" },
+      },
+      isFull: false,
+      isRegistered: false,
+      isRegistering,
+      canManageAttendees: true,
+      playerNames,
+      onClose: vi.fn(),
+      onRegister: vi.fn(),
+      onRemoveAttendee,
+    });
+    const { rerender } = render(renderDetails(false));
+    const attendees = screen.getByRole("list", { name: "Joueurs inscrits" });
+    expect(within(attendees).getAllByRole("listitem")).toHaveLength(6);
+    fireEvent.click(within(attendees).getByRole("button", { name: "Retirer Loïc Invité du match" }));
+    expect(onRemoveAttendee).toHaveBeenCalledWith("invite-6");
+
+    rerender(renderDetails(true));
+    for (const button of within(attendees).getAllByRole("button")) {
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+    }
+    expect(onRemoveAttendee).toHaveBeenCalledOnce();
+  });
+
+  it.each(["in_progress", "paused"] as const)(
+    "ne permet pas de retirer un inscrit quand le match est %s",
+    (status) => {
+      render(renderMatchDetailsContent({
+        match: { ...match, status },
+        isFull: true,
+        isRegistered: true,
+        isRegistering: false,
+        canManageAttendees: true,
+        playerNames,
+        onClose: vi.fn(),
+        onRegister: vi.fn(),
+        onRemoveAttendee: vi.fn(),
+      }));
+      const attendees = screen.getByRole("list", { name: "Joueurs inscrits" });
+      expect(within(attendees).queryByRole("button")).not.toBeInTheDocument();
+    },
+  );
 
   it("affiche le fil chronologique et les buts dans la composition pour un match terminé", () => {
     const finishedMatch: MatchSlot = {

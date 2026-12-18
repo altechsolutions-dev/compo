@@ -23,6 +23,7 @@ import { MatchAwardVotes } from "../MatchAwardVotes/MatchAwardVotes";
 import { MatchVoteCandidates, MatchVoteWinners } from "./MatchVoteCandidates";
 import { MatchTeamComposition } from "./MatchTeamComposition";
 import { MatchCompositionPanel } from "./MatchCompositionPanel";
+import { MatchAttendeeList } from "./MatchAttendeeList";
 import { supabase } from "../../lib/supabase/supabase";
 import { BestScorerIcons } from "./BestScorerIcons";
 import { MatchShareButton } from "./MatchShareButton";
@@ -421,61 +422,15 @@ export function renderMatchDetailsContent({
             }}
           />
         </div>
-        <div className="mt-3 flex min-h-7.5 flex-wrap items-center gap-2">
-          {match.attendees.slice(0, 5).map((id) => {
-            const name = playerNames[id] ?? "Joueur";
-            return (
-              <span
-                className="min-w-0"
-                key={id}
-              >
-                <PlayerCard playerId={id} name={name} />
-              </span>
-            );
-          })}
-          <span className="ml-3 text-[10px] text-(--text-secondary)">
-            {match.attendees.length > 5 ? `+${match.attendees.length - 5}` : ""}
-          </span>
-          <span className="ml-auto text-[10px] text-(--text-secondary)">
-            joueurs confirmés
-          </span>
-        </div>
+        <MatchAttendeeList
+          match={match}
+          playerNames={playerNames}
+          currentAttendeeId={currentAttendeeId}
+          canManageAttendees={canManageAttendees}
+          isRegistering={isRegistering}
+          onRemoveAttendee={onRemoveAttendee}
+        />
       </div>
-
-      {canManageAttendees &&
-        onRemoveAttendee &&
-        (!match.status || match.status === "scheduled") && (
-          <section
-            aria-label="Gestion des joueurs inscrits"
-            className="mt-4 border-t border-(--line) pt-3"
-          >
-            <ul className="m-0 grid list-none gap-1 p-0">
-              {match.attendees.map((attendeeId) => {
-                const name =
-                  match.attendeeNames?.[attendeeId] ??
-                  playerNames[attendeeId] ??
-                  "Joueur";
-                return (
-                  <li
-                    className="flex min-h-9 items-center justify-between gap-2 border-b border-(--line) py-1.5 text-xs text-(--text-primary) last:border-b-0"
-                    key={attendeeId}
-                  >
-                    <PlayerCard playerId={attendeeId} name={name} />
-                    <button
-                      aria-label={`Retirer ${name} du match`}
-                      className="shrink-0 cursor-pointer border border-(--team-a-red)/30 bg-transparent px-2 py-1 text-[10px] font-semibold text-(--team-a-red) hover:bg-(--team-a-red)/5 disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={isRegistering}
-                      onClick={() => onRemoveAttendee(attendeeId)}
-                      type="button"
-                    >
-                      Retirer
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
 
       {match.status === "in_progress" && match.startedAt && teams ? (
         <LiveMatchPanel
@@ -527,24 +482,6 @@ export function renderMatchDetailsContent({
           </button>
         </>
       )}
-      {isRegistered &&
-        !canManageAttendees &&
-        onRemoveAttendee &&
-        (!match.status || match.status === "scheduled") && (
-          <button
-            className="mt-2 flex min-h-9 w-full cursor-pointer items-center justify-center rounded-[3px] border border-(--line) bg-transparent text-xs font-semibold text-(--text-secondary) hover:border-(--team-a-red) hover:text-(--team-a-red) disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={isRegistering}
-            onClick={() => {
-              const attendeeId = match.attendees.find(
-                (id) => id === currentAttendeeId,
-              );
-              if (attendeeId) onRemoveAttendee(attendeeId);
-            }}
-            type="button"
-          >
-            Me désister
-          </button>
-        )}
       <p className="mt-2.5 text-center text-[10px] text-(--text-secondary)">
         {isFull
           ? `Les ${match.maxPlayers} places sont prises.`

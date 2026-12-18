@@ -17,6 +17,17 @@
   vertical-align: middle;
 }
 
+.player-card--actionable {
+  gap: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.player-card__action {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .player-card__rating {
   display: grid;
   flex: 0 0 2rem;

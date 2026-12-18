@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, type ReactNode } from "react";
 import { PlayerRatingsContext } from "./PlayerRatingsContext";
 import "./PlayerCard.css";
 
@@ -7,19 +7,22 @@ export function PlayerCard({
   name,
   large = false,
   rating,
+  action,
 }: {
   playerId: string;
   name: string;
   large?: boolean;
   rating?: number;
+  action?: ReactNode;
 }) {
   const ratings = useContext(PlayerRatingsContext);
   return (
-    <span className={`player-card${large ? " player-card--large" : ""}`}>
+    <span className={`player-card${large ? " player-card--large" : ""}${action ? " player-card--actionable" : ""}`}>
       <span className="player-card__rating" aria-label={`Note globale : ${rating ?? ratings[playerId] ?? "indisponible"}`}>
         {rating ?? ratings[playerId] ?? "—"}
       </span>
       <span className="player-card__name" title={name}>{name}</span>
+      {action && <span className="player-card__action">{action}</span>}
     </span>
   );
 }
