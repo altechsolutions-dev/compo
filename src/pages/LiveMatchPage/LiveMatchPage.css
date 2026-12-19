@@ -343,44 +343,6 @@
   }
 }
 
-@media (orientation: landscape) and (max-height: 600px) {
-  .live-match-action-drawer--goal-picker {
-    padding: max(0.5rem, env(safe-area-inset-top)) 1rem
-      max(0.5rem, env(safe-area-inset-bottom));
-  }
-
-  .live-match-goal-picker__header {
-    margin-bottom: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-
-  .live-match-goal-picker__teams {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-
-  .live-match-goal-picker__team:only-child {
-    grid-column: 1 / -1;
-  }
-
-  .live-match-goal-picker__team > h3 {
-    margin-bottom: 0.5rem;
-    font-size: 0.875rem;
-  }
-
-  .live-match-goal-picker__players {
-    gap: 0.25rem;
-  }
-
-  .live-match-goal-player {
-    min-height: 2.25rem;
-    padding-block: 0.25rem;
-    font-size: 0.75rem;
-    line-height: 1.25;
-  }
-}
-
 .live-match-page--adaptive.live-match-page--landscape {
   position: fixed;
   inset: 0;
@@ -415,5 +377,81 @@
 @media (max-width: 480px) {
   .live-match-page--adaptive.live-match-page--landscape .live-match-scoreboard {
     grid-template-columns: minmax(0, 1fr) 5.5rem minmax(0, 1fr);
+  }
+}
+
+@media (orientation: landscape) {
+  body:has(.main-nav) .match-drawer-backdrop.live-match-goal-picker-backdrop,
+  .match-drawer-backdrop.live-match-goal-picker-backdrop {
+    bottom: 0;
+    z-index: 70;
+  }
+
+  .live-match-action-drawer--goal-picker {
+    width: 100%;
+    border-left: 0;
+    padding: max(0.5rem, env(safe-area-inset-top))
+      max(0.5rem, env(safe-area-inset-right))
+      max(0.5rem, env(safe-area-inset-bottom))
+      max(0.5rem, env(safe-area-inset-left));
+  }
+
+  .live-match-goal-picker__header {
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .live-match-goal-picker__header .drawer-eyebrow {
+    display: none;
+  }
+
+  .live-match-goal-picker__header .drawer-title {
+    font-size: 1rem;
+  }
+
+  .live-match-goal-picker__header > button {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .live-match-goal-picker__teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+
+  .live-match-goal-picker__team:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .live-match-goal-picker__team > h3 {
+    margin: 0 0 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  .live-match-goal-picker__players {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-auto-rows: minmax(50px, 1fr);
+    gap: 0.25rem;
+  }
+
+  .live-match-goal-player {
+    min-height: 50px;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .live-match-goal-player > svg {
+    display: none;
+  }
+
+  @media (max-width: 699px) {
+    .live-match-goal-picker__teams:has(> :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
   }
 }

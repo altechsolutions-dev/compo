@@ -545,6 +545,7 @@ export function LiveMatchPage({
         labelledBy="goal-picker-title"
         panelId="goal-picker-drawer"
         panelRef={goalPickerDialogRef}
+        backdropClassName="live-match-goal-picker-backdrop"
         panelClassName="live-match-action-drawer live-match-action-drawer--wide live-match-action-drawer--goal-picker"
       >
         <div className="live-match-goal-picker__header mb-4 flex items-center justify-between gap-3 border-b border-(--line) pb-4">
