@@ -388,7 +388,11 @@
   }
 
   .live-match-action-drawer--goal-picker {
-    --scorer-card-size: clamp(4rem, calc((100dvh - 6rem) / 3), 8rem);
+    --scorer-card-size: clamp(
+      4rem,
+      min(calc((100dvw - 3rem) / 5), calc((100dvh - 7rem) / 2)),
+      16rem
+    );
     width: 100%;
     border-left: 0;
     padding: max(0.5rem, env(safe-area-inset-top))
@@ -416,13 +420,14 @@
   }
 
   .live-match-goal-picker__teams {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: 0.375rem;
   }
 
   .live-match-goal-picker__team:only-child {
     grid-column: 1 / -1;
+    grid-row: 1 / -1;
   }
 
   .live-match-goal-picker__team > h3 {
@@ -434,16 +439,16 @@
 
 .live-match-goal-picker__players {
   display: grid;
-  grid-template-columns: repeat(auto-fit, var(--scorer-card-size, 6rem));
-  grid-auto-rows: var(--scorer-card-size, 6rem);
+  grid-template-columns: repeat(auto-fit, var(--scorer-card-size, 7.5rem));
+  grid-auto-rows: var(--scorer-card-size, 7.5rem);
   align-content: start;
   justify-content: center;
   gap: 0.375rem;
 }
 
 .live-match-goal-player {
-  width: var(--scorer-card-size, 6rem);
-  height: var(--scorer-card-size, 6rem);
+  width: var(--scorer-card-size, 7.5rem);
+  height: var(--scorer-card-size, 7.5rem);
   min-height: 0;
   flex: none;
   justify-content: center;
@@ -451,9 +456,16 @@
 }
 
 .live-match-goal-player .player-card--square {
-  width: calc(var(--scorer-card-size, 6rem) - 4px);
-  height: calc(var(--scorer-card-size, 6rem) - 4px);
+  width: calc(var(--scorer-card-size, 7.5rem) - 4px);
+  height: calc(var(--scorer-card-size, 7.5rem) - 4px);
   border: 0;
   background: transparent;
   padding: 0.125rem;
+  font-size: clamp(0.875rem, 2dvh, 1rem);
+}
+
+.live-match-goal-player .player-card__rating {
+  flex-basis: clamp(1.75rem, 6dvh, 3.5rem);
+  width: clamp(2.5rem, 8dvh, 4.5rem);
+  font-size: clamp(1.5rem, 5dvh, 2.5rem);
 }
