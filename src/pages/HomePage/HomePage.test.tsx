@@ -43,12 +43,18 @@ describe("Parcours mobile Accueil / Club / Profil", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(3);
   });
 
-  it("regroupe calendrier, effectif et discussions et ouvre la grande fiche personnelle", async () => {
+  it("ouvre Club sur l’effectif, réserve l’historique aux matchs terminés et ouvre le profil", async () => {
     openWorkspace();
     fireEvent.click(screen.getByRole("tab", { name: /Club/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effectif" }));
     expect(screen.getByLabelText("Effectif du club")).toHaveTextContent("Alex Martin");
     expect(screen.getByRole("link", { name: "Discussions" })).toHaveAttribute("href", "/app/discussions");
+    expect(screen.queryByText("Prochain terrain")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
+    expect(screen.getByRole("region", { name: "Historique des matchs" })).toHaveTextContent("Dernier terrain");
+    expect(screen.queryByText("Prochain terrain")).not.toBeInTheDocument();
+    expect(screen.queryByText("Terrain suivant")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Filtrer les matchs" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Créer un match" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Profil" }));
     expect(screen.getByRole("heading", { name: "Mon profil" })).toBeInTheDocument();
     expect(document.querySelector(".player-card--large")).toHaveTextContent("Alex Martin");
@@ -66,6 +72,39 @@ describe("Parcours mobile Accueil / Club / Profil", () => {
     const confirmation = await screen.findByRole("alertdialog", { name: "Siffler la fin du match ?" });
     fireEvent.click(within(confirmation).getByRole("button", { name: "Confirmer la fin" }));
     expect(await screen.findByRole("dialog", { name: "Prochain terrain" })).toHaveTextContent("MATCH TERMINÉ");
+  });
+
+  it("ouvre directement l’historique et trie seulement les matchs terminés du plus récent au plus ancien", async () => {
+    localStorage.setItem("compo-matches", JSON.stringify([
+      next,
+      { ...next, id: "older", venue: "Ancien terrain", date: "2019-06-12", status: "finished" },
+      { ...next, id: "cancelled", venue: "Terrain annulé", status: "cancelled" },
+      { ...next, id: "latest", venue: "Dernier terrain", date: "2020-06-12", status: "finished" },
+      { ...next, id: "live", venue: "Terrain en direct", status: "in_progress" },
+    ]));
+    openWorkspace("/app/club?section=history");
+
+    const history = screen.getByRole("region", { name: "Historique des matchs" });
+    expect(within(history).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent))
+      .toEqual(["Dernier terrain", "Ancien terrain"]);
+    expect(screen.getByRole("button", { name: "Historique" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "L’historique du club" })).toBeInTheDocument();
+    expect(screen.getByText(/2 MATCHS TERMINÉS/)).toBeInTheDocument();
+
+    fireEvent.click(within(history).getAllByRole("button", { name: "Voir le résumé" })[0]);
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Dernier terrain");
+  });
+
+  it("affiche un historique vide sans y déplacer les matchs à venir", () => {
+    localStorage.setItem("compo-matches", JSON.stringify([next]));
+    openWorkspace("/app/club?section=history");
+
+    expect(screen.getByRole("region", { name: "Historique des matchs" })).toHaveTextContent("Aucun match terminé pour le moment.");
+    expect(screen.queryByText("Prochain terrain")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Accueil/ }));
+    expect(screen.getByRole("region", { name: "Prochain match" })).toHaveTextContent("Prochain terrain");
+    fireEvent.click(screen.getByRole("tab", { name: /Club/ }));
+    expect(screen.getByLabelText("Effectif du club")).toBeInTheDocument();
   });
 
   it("annonce séparément les absences de résultat et de prochain match", () => {

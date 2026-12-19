@@ -6,7 +6,7 @@ export type DashboardView = "home" | "profile" | "matches" | "live" | "discussio
 export type DashboardHeroProps = {
   organization: string;
   matchCount: number;
-  activeView: DashboardView;
+  activeView: DashboardView | "history";
   onCreateMatch: () => void;
 };
 
@@ -17,6 +17,7 @@ export function DashboardHero({
   onCreateMatch,
 }: DashboardHeroProps) {
   const title = activeView === "home" ? "Bienvenue au club."
+    : activeView === "history" ? "L’historique du club"
     : activeView === "matches" ? "Les matchs du club"
     : activeView === "organization" ? "L’effectif du club" : "Le match. En direct.";
   return (
@@ -25,7 +26,10 @@ export function DashboardHero({
         <p className="mb-4 flex items-center gap-2 text-[10px] font-bold tracking-[1.7px] text-(--muted) max-[680px]:text-[9px]">
           <span className="size-1.5 rounded-full bg-(--status-success)" />
           {organization.toUpperCase()} · {matchCount} MATCH
-          {matchCount === 1 ? "" : "S"} AU PROGRAMME
+          {matchCount === 1 ? "" : "S"}
+          {activeView === "history"
+            ? ` TERMINÉ${matchCount === 1 ? "" : "S"}`
+            : " AU PROGRAMME"}
         </p>
         <h1 className="m-0 font-sans font-bold">{title}</h1>
       </div>

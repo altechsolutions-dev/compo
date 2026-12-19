@@ -107,13 +107,13 @@ describe("WorkspaceLayout et navigation des drawers", () => {
     },
   );
 
-  it("ferme le match quand on passe du calendrier à l’effectif", async () => {
+  it("ferme le match quand on passe de l’historique à l’effectif", async () => {
     renderWorkspace("/app/club?match=match-1");
     await expectOpenDrawer();
 
     fireEvent.click(screen.getByRole("button", { name: "Effectif" }));
     await expectClosedDrawer();
-    fireEvent.click(screen.getByRole("button", { name: "Matchs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
     expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument();
   });
 
