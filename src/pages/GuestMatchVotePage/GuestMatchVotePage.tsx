@@ -1,4 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
+import { PlayerCard } from "../../components/PlayerCard/PlayerCard";
+import { PlayerRatingsContext } from "../../components/PlayerCard/PlayerRatingsContext";
+import { useGuestPlayerRatings } from "../../hooks/useGuestPlayerRatings/useGuestPlayerRatings";
 import { ArrowRight, Shirt, Trophy } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatMatchDate } from "../../helpers/formatMatchDate/formatMatchDate";
@@ -67,6 +70,7 @@ export function GuestMatchVotePage() {
   const [loading, setLoading] = useState(Boolean(supabase && token));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const { playerRatings, ratingsError } = useGuestPlayerRatings(token);
 
   useEffect(() => {
     let cancelled = false;
@@ -219,22 +223,7 @@ export function GuestMatchVotePage() {
   const renderCandidateButton = (candidate: GuestCandidate) => {
     const selected = poll?.my_vote === candidate.id;
     const teamIndex = candidate.team;
-    const teamColorClass =
-      teamIndex === 0
-        ? "text-(--team-a-red)"
-        : teamIndex === 1
-          ? "text-(--team-b-blue)"
-          : "text-(--text-primary)";
-    const teamBorderClass =
-      teamIndex === 0
-        ? "border-l-(--team-a-red)"
-        : teamIndex === 1
-          ? "border-l-(--team-b-blue)"
-          : "";
-    const teamHoverClass =
-      teamIndex === 0
-        ? "enabled:hover:border-(--team-a-red) enabled:hover:bg-(--team-a-red)/10"
-        : "enabled:hover:border-(--team-b-blue) enabled:hover:bg-(--team-b-blue)/10";
+    const teamClass = teamIndex === 0 ? "team-player-card--red" : teamIndex === 1 ? "team-player-card--blue" : "";
     const voteCount =
       poll?.vote_totals.find((vote) => vote.candidate_id === candidate.id)
         ?.vote_count ?? 0;
@@ -242,14 +231,14 @@ export function GuestMatchVotePage() {
     return (
       <button
         aria-pressed={selected}
-        className={`flex min-h-14 cursor-pointer items-center justify-between gap-3 border border-l-4 px-4 py-3 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${teamBorderClass} ${selected ? "border-(--team-b-blue) bg-(--team-b-blue)/10" : `border-(--line) bg-(--bg-surface) enabled:hover:bg-(--bg-elevated) ${teamHoverClass}`}`}
+        className={`team-player-card ${teamClass} flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50`}
         disabled={saving || loading}
         key={candidate.id}
         onClick={() => void vote(candidate.id)}
         type="button"
       >
-        <span className={`min-w-0 truncate ${teamColorClass}`}>
-          {candidate.name}
+        <span className="min-w-0">
+          <PlayerCard playerId={candidate.id} name={candidate.name} />
         </span>
         <span className="shrink-0 text-xs tabular-nums">{voteCount}</span>
       </button>
@@ -257,6 +246,7 @@ export function GuestMatchVotePage() {
   };
 
   return (
+    <PlayerRatingsContext value={playerRatings}>
     <main className="mx-auto flex min-h-svh w-[min(calc(100%-56px),1440px)] flex-col bg-(--bg-main) text-(--text-primary) min-[681px]:max-[1024px]:w-[calc(100%-40px)] max-[1024px]:pb-[calc(72px+env(safe-area-inset-bottom))] max-[680px]:w-[calc(100%-32px)] max-[380px]:w-[calc(100%-24px)]">
       <div className="flex-1">
         <header className="mb-8 flex min-h-15 items-center justify-between border-b border-(--line) pb-4">
@@ -271,6 +261,7 @@ export function GuestMatchVotePage() {
             INVITATION MATCH
           </span>
         </header>
+        {poll && ratingsError && <p role="alert" className="my-4 text-sm text-(--text-secondary)">{ratingsError}</p>}
         {loading ? (
           <p className="mt-8 text-sm text-(--text-secondary)" role="status">
             Chargement du résumé et du vote…
@@ -303,7 +294,7 @@ export function GuestMatchVotePage() {
                 ensuite voter pour les distinctions du match.
               </p>
               <p className="mb-2 text-sm font-semibold">Je suis</p>
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="player-card-teams gap-3.5">
                 {([1, 0] as const).map((teamIndex) => {
                   const teamGuests = poll.guest_voters.filter((guest) =>
                     poll.candidates.some(
@@ -342,17 +333,17 @@ export function GuestMatchVotePage() {
                         {teamGuests.map((guest) => (
                           <button
                             aria-label={`Choisir ${guest.name}`}
-                            className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 border px-3 py-3 text-left text-sm font-semibold disabled:cursor-wait disabled:opacity-60 ${
+                            className={`team-player-card flex min-h-12 cursor-pointer items-center justify-between gap-3 px-3 py-3 text-left text-sm font-semibold disabled:cursor-wait disabled:opacity-60 ${
                               teamIndex === 1
-                                ? "border-(--team-b-blue)/35 bg-(--team-b-blue)/5 text-(--team-b-blue) hover:border-(--team-b-blue) hover:bg-(--team-b-blue)/10"
-                                : "border-(--team-a-red)/35 bg-(--team-a-red)/5 text-(--team-a-red) hover:border-(--team-a-red) hover:bg-(--team-a-red)/10"
+                                ? "team-player-card--blue"
+                                : "team-player-card--red"
                             }`}
                             disabled={loading}
                             key={guest.id}
                             onClick={() => void chooseGuest(guest.id)}
                             type="button"
                           >
-                            <span>{guest.name}</span>
+                            <PlayerCard playerId={guest.id} name={guest.name} />
                             <ArrowRight aria-hidden="true" size={16} />
                           </button>
                         ))}
@@ -374,7 +365,7 @@ export function GuestMatchVotePage() {
                     <h4 className="mb-2.5 text-xs font-semibold text-(--text-secondary)">
                       Autres participants
                     </h4>
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="player-card-teams gap-2">
                       {poll.guest_voters
                         .filter(
                           (guest) =>
@@ -393,7 +384,7 @@ export function GuestMatchVotePage() {
                             onClick={() => void chooseGuest(guest.id)}
                             type="button"
                           >
-                            <span>{guest.name}</span>
+                            <PlayerCard playerId={guest.id} name={guest.name} />
                             <ArrowRight aria-hidden="true" size={16} />
                           </button>
                         ))}
@@ -424,7 +415,7 @@ export function GuestMatchVotePage() {
             </h1>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="m-0 text-sm text-(--text-secondary)">
-                Vous votez en tant que <strong>{poll.guest_name}</strong>.
+                Vous votez en tant que <PlayerCard playerId={representedGuestId} name={poll.guest_name ?? "Invité"} />.
               </p>
               <label className="flex items-center gap-2 text-xs font-semibold">
                 Changer
@@ -486,7 +477,7 @@ export function GuestMatchVotePage() {
                       {poll.eligible_voter_count} votes exprimés
                     </p>
                     {poll.winner_ids.length ? (
-                      <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+                      <ul className="player-card-teams m-0 list-none gap-2 p-0">
                         {poll.winner_ids.map((winnerId) => {
                           const winningTeam =
                             summaryMatch.teams?.findIndex((team) =>
@@ -494,18 +485,18 @@ export function GuestMatchVotePage() {
                             ) ?? -1;
                           const winnerTeamClass =
                             winningTeam === 0
-                              ? "border-(--team-a-red)/35 bg-(--team-a-red)/10 text-(--team-a-red)"
+                              ? "team-player-card--red"
                               : winningTeam === 1
-                                ? "border-(--team-b-blue)/35 bg-(--team-b-blue)/10 text-(--team-b-blue)"
-                                : "border-(--line) bg-(--bg-surface) text-(--text-primary)";
+                                ? "team-player-card--blue"
+                                : "";
 
                           return (
                             <li
-                              className={`flex min-h-14 items-center gap-3 border px-4 py-3 text-sm font-bold ${winnerTeamClass}`}
+                              className={`team-player-card flex min-h-14 items-center gap-3 px-4 py-3 text-sm font-bold ${winnerTeamClass}`}
                               key={winnerId}
                             >
                               <Trophy aria-hidden="true" size={17} />
-                              {playerNames[winnerId] ?? "Joueur"}
+                              <PlayerCard playerId={winnerId} name={playerNames[winnerId] ?? "Joueur"} />
                             </li>
                           );
                         })}
@@ -529,7 +520,7 @@ export function GuestMatchVotePage() {
                     </div>
                     {provisionalLeader && (
                       <p className="mb-4 text-sm font-semibold">
-                        En tête provisoirement : {playerNames[provisionalLeader] ?? "Joueur"}
+                        En tête provisoirement : <PlayerCard playerId={provisionalLeader} name={playerNames[provisionalLeader] ?? "Joueur"} />
                       </p>
                     )}
                     <div
@@ -547,7 +538,7 @@ export function GuestMatchVotePage() {
                         }}
                       />
                     </div>
-                    <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="player-card-teams gap-5">
                       {([1, 0] as const).map((teamIndex) => {
                         const teamCandidates = poll.candidates.filter(
                           (candidate) => candidate.team === teamIndex,
@@ -585,12 +576,12 @@ export function GuestMatchVotePage() {
                       ) && (
                         <section
                           aria-label="Autres participants"
-                          className="min-w-0 sm:col-span-2"
+                          className="player-card-teams__full min-w-0"
                         >
                           <h4 className="mb-2 text-xs font-bold text-(--text-secondary)">
                             Autres participants
                           </h4>
-                          <div className="grid gap-2 sm:grid-cols-2">
+                          <div className="player-card-teams gap-2">
                             {representedGuestId &&
                               poll.candidates
                                 .filter((candidate) => candidate.team === null)
@@ -660,7 +651,7 @@ export function GuestMatchVotePage() {
                             <span
                               className={`font-semibold ${scorerTeamClass}`}
                             >
-                              {playerNames[id] ?? "Joueur"}
+                              <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
                             </span>
                           </Fragment>
                         );
@@ -726,5 +717,6 @@ export function GuestMatchVotePage() {
         </footer>
       </div>
     </main>
+    </PlayerRatingsContext>
   );
 }

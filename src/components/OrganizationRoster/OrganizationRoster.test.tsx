@@ -25,7 +25,7 @@ const playerStats: OrganizationPlayerStats[] = [
 ];
 
 describe("OrganizationRoster", () => {
-  it("affiche les joueurs sans stats et révèle leur fiche dans le drawer", async () => {
+  it("affiche la note des joueurs et révèle leurs statistiques dans le drawer", async () => {
     render(
       <OrganizationRoster
         organization="Les Panthères"
@@ -50,7 +50,7 @@ describe("OrganizationRoster", () => {
     expect(screen.getByLabelText("Effectif du club")).toBeInTheDocument();
     expect(screen.getByText("Alex Martin")).toBeInTheDocument();
     expect(screen.getByText("Vous")).toBeInTheDocument();
-    expect(screen.queryByText("82")).not.toBeInTheDocument();
+    expect(screen.getByText("82")).toBeInTheDocument();
     expect(screen.queryByText("Matchs joués")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Alex Martin/ }));
@@ -58,7 +58,7 @@ describe("OrganizationRoster", () => {
     expect(
       await screen.findByRole("dialog", { name: "Alex Martin" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("82")).toBeInTheDocument();
+    expect(screen.getAllByText("82")).toHaveLength(2);
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText("8")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("OrganizationRoster", () => {
       await screen.findByRole("dialog", { name: "Invité Paul" }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Invité").length).toBeGreaterThan(0);
-    expect(screen.getByText("57")).toBeInTheDocument();
+    expect(screen.getAllByText("57")).toHaveLength(2);
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(

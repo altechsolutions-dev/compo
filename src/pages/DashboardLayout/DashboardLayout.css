@@ -1,14 +1,26 @@
 @layer components {
   .dashboard-page {
     min-height: 100svh;
-    overflow-x: clip;
   }
 
-  @media (max-width: 1024px) {
+  @media (max-width: 1024px), (display-mode: standalone) {
     .dashboard-page {
       padding-bottom: calc(72px + env(safe-area-inset-bottom));
     }
   }
+}
+
+.dashboard-page:has(.live-match-page--started) .dashboard-header .main-nav {
+  display: none;
+}
+
+.dashboard-page:has(.live-match-page--started) {
+  padding-bottom: 0;
+}
+
+.dashboard-page .live-match-page .live-match-actions-toolbar {
+  bottom: 0;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 @media (orientation: landscape) and (min-width: 1025px) and (max-width: 1366px) {
@@ -21,14 +33,6 @@
   .dashboard-page {
     width: calc(100% - 32px);
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
-  }
-
-  .dashboard-page:has(.live-match-page--started) {
-    padding-bottom: 0;
-  }
-
-  .dashboard-page:has(.live-match-page--started) .dashboard-header .main-nav {
-    display: none;
   }
 
   .dashboard-footer {

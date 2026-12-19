@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { currentPlayerId } from "../../data/currentPlayerId/currentPlayerId";
 import { players } from "../../data/players/players";
@@ -38,15 +38,35 @@ type UseMatchesOptions = {
   isLiveView?: boolean;
 };
 
+function retainLocalGoalChanges(
+  loaded: MatchSlot[],
+  current: MatchSlot[],
+  snapshot: MatchSlot[],
+) {
+  return loaded.map((match) => {
+    const local = current.find((item) => item.id === match.id);
+    const previous = snapshot.find((item) => item.id === match.id);
+    // A snapshot must not overwrite goals changed since its request started.
+    return local && (local.goals !== previous?.goals || local.goals?.some((goal) => goal.pending))
+      ? local
+      : match;
+  });
+}
+
 export function useMatches({
   session,
   organizationId,
   organizationMembers,
   isLiveView = false,
 }: UseMatchesOptions) {
-  const [matches, setMatches] = useState(() =>
+  const [storedMatches, setMatches] = useState(() =>
     supabase && session ? [] : readMatches(),
   );
+  const scope = session && organizationId ? `${session.user.id}:${organizationId}` : "";
+  const [loadedScope, setLoadedScope] = useState("");
+  const isLoadingMatches = Boolean(supabase && scope && loadedScope !== scope);
+  const isMatchScopeCurrent = !supabase || !session || Boolean(scope && loadedScope === scope);
+  const matches = useMemo(() => isMatchScopeCurrent ? storedMatches : [], [isMatchScopeCurrent, storedMatches]);
   const [selectedMatchId, setSelectedMatchId] = useState(matches[0]?.id ?? "");
   const [matchFilter, setMatchFilter] = useState<
     "all" | "available" | "finished"
@@ -55,7 +75,12 @@ export function useMatches({
     useState(false);
   const matchDrawerTransition = useDrawerTransition(matchDrawerRequestedOpen);
   const [matchNotice, setMatchNotice] = useState("");
+  const [matchLoadNotice, setMatchLoadNotice] = useState("");
   const sessionUserId = session?.user.id ?? null;
+  const getLoadedState = useEffectEvent(() => ({
+    matches: storedMatches,
+    scope: loadedScope,
+  }));
 
   useEffect(() => {
     if (supabase && session) return;
@@ -66,12 +91,15 @@ export function useMatches({
     if (!supabase || !sessionUserId || !organizationId) return;
 
     let cancelled = false;
+    const { matches: snapshot, scope: requestLoadedScope } = getLoadedState();
     void supabase
       .rpc("get_match_slots", { p_organization_id: organizationId })
       .then(({ data, error }) => {
         if (cancelled) return;
+        setLoadedScope(scope);
         if (error) {
-          setMatchNotice(`Impossible de charger les matchs : ${error.message}`);
+          if (requestLoadedScope !== scope) setMatches([]);
+          setMatchLoadNotice(`Impossible de charger les matchs : ${error.message}`);
           return;
         }
         const loadedMatches = ((data ?? []) as MatchSlotRow[])
@@ -103,27 +131,29 @@ export function useMatches({
               ),
             }),
           );
-        setMatches(loadedMatches);
+        setMatches((current) => retainLocalGoalChanges(loadedMatches, current, snapshot));
         setSelectedMatchId((current) =>
           loadedMatches.some((match) => match.id === current)
             ? current
             : (loadedMatches[0]?.id ?? ""),
         );
-        setMatchNotice("");
+        setMatchLoadNotice("");
       });
 
     return () => {
       cancelled = true;
     };
-  }, [isLiveView, organizationId, sessionUserId]);
+  }, [isLiveView, organizationId, sessionUserId, scope]);
 
   useEffect(() => {
     if (!supabase || !sessionUserId || !organizationId) return;
+    let cancelled = false;
     const refreshTimer = window.setInterval(() => {
+      const { matches: snapshot } = getLoadedState();
       void supabase
         ?.rpc("get_match_slots", { p_organization_id: organizationId })
         .then(({ data, error }) => {
-          if (error) return;
+          if (cancelled || error) return;
           const loadedMatches = ((data ?? []) as MatchSlotRow[])
             .filter((row) => row.status !== "cancelled")
             .map(
@@ -153,7 +183,7 @@ export function useMatches({
                 })),
               }),
             );
-          setMatches(loadedMatches);
+          setMatches((current) => retainLocalGoalChanges(loadedMatches, current, snapshot));
           setSelectedMatchId((current) =>
             loadedMatches.some((match) => match.id === current)
               ? current
@@ -161,7 +191,10 @@ export function useMatches({
           );
         });
     }, 60_000);
-    return () => window.clearInterval(refreshTimer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+    };
   }, [organizationId, sessionUserId]);
 
   function openMatchDrawer(matchId: string) {
@@ -199,6 +232,7 @@ export function useMatches({
   ]);
 
   return {
+    isLoadingMatches,
     matches,
     allMatches,
     setMatches,
@@ -209,7 +243,7 @@ export function useMatches({
     setMatchFilter,
     matchDrawerOpen: matchDrawerTransition.open,
     matchDrawerMounted: matchDrawerTransition.mounted,
-    matchNotice,
+    matchNotice: matchNotice || matchLoadNotice,
     setMatchNotice,
     currentAttendeeId,
     visibleMatches,

@@ -21,6 +21,15 @@ vi.mock("../pages/WorkspaceLayout/WorkspaceLayout", () => ({
 vi.mock("../pages/MatchesPage/MatchesPage", () => ({
   MatchesPage: () => <div>Matches</div>,
 }));
+vi.mock("../pages/HomePage/HomePage", () => ({
+  HomePage: () => <div>Accueil du club</div>,
+}));
+vi.mock("../pages/ClubPage/ClubPage", () => ({
+  ClubPage: () => <div>Matchs et effectif du club</div>,
+}));
+vi.mock("../pages/ProfilePage/ProfilePage", () => ({
+  ProfilePage: () => <div>Profil joueur</div>,
+}));
 
 vi.mock("../pages/OrganizationPage/OrganizationPage", () => ({
   OrganizationPage: () => <div>Clubs</div>,
@@ -49,6 +58,18 @@ function LoginLocation() {
 }
 
 describe("AppRouter", () => {
+  it.each([
+    ["/app?invite=ABC123", "/app/home?invite=ABC123"],
+    ["/app/matches?match=match-1&invite=ABC123", "/app/club?match=match-1&invite=ABC123"],
+    ["/app/organizations?invite=ABC123", "/app/club?invite=ABC123&section=players"],
+    ["/app/live?match=match-1", "/app/matches/match-1/live"],
+  ])("conserve le contexte de l’ancien lien %s", async (source, destination) => {
+    render(<MemoryRouter initialEntries={[source]}>
+      <AppRouter authLoading={false} isConnected hasSupabase loginPage={null} consentPage={null} />
+    </MemoryRouter>);
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(destination));
+  });
+
   it("ouvre la page live dans le workspace authentifié", () => {
     render(
       <MemoryRouter initialEntries={["/app/live?match=match-1"]}>
@@ -115,7 +136,7 @@ describe("AppRouter", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("location")).toHaveTextContent(
-        "/app/matches?invite=ABC123",
+        "/app/home?invite=ABC123",
       );
     });
   });

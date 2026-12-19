@@ -72,7 +72,7 @@ describe("MatchAwardVotes", () => {
       p_token: "token",
       p_voter_id: "guest",
     }));
-    expect(await within(section).findByText("En tête provisoirement : Alex")).toBeInTheDocument();
+    expect(await within(section).findByText("En tête provisoirement :")).toHaveTextContent("Alex");
     expect(alex).toHaveAttribute("aria-pressed", "true");
     expect(alex).toHaveTextContent("1");
     expect(within(section).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");

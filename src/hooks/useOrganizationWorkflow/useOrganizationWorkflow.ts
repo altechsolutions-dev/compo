@@ -192,7 +192,7 @@ export function useOrganizationWorkflow({
           )
         ) {
           setPendingInviteCode("");
-          navigate("/app/matches", { replace: true });
+          navigate("/app/home", { replace: true });
           return;
         }
         setJoinCode(pendingInviteCode.toUpperCase());
@@ -253,13 +253,13 @@ export function useOrganizationWorkflow({
 
       if (nextOrganization) {
         await selectOrganization(nextOrganization);
-        navigate("/app/organizations", { replace: true });
+        navigate("/app/club", { replace: true });
       } else {
         setOrganization("");
         setOrganizationId(null);
         setInviteCode("");
         setOrganizationMembers([]);
-        navigate("/app/matches", { replace: true });
+        navigate("/app/home", { replace: true });
       }
       return true;
     } catch (error) {
@@ -502,7 +502,7 @@ export function useOrganizationWorkflow({
     url.searchParams.delete("invite");
     navigate(`${url.pathname}${url.search}`, { replace: true });
     setFeatureNotice("");
-    navigate("/app/organizations", { replace: true });
+    navigate("/app/club", { replace: true });
     setModal("joined");
   }
 

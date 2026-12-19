@@ -11,6 +11,7 @@ export type MatchDrawerContainerProps = {
   match?: MatchSlot;
   mounted: boolean;
   open: boolean;
+  notice?: string;
   currentAttendeeId: string;
   isRegistering: boolean;
   playerNames: Record<string, string>;
@@ -41,6 +42,7 @@ export function MatchDrawerContainer({
   match,
   mounted,
   open,
+  notice,
   currentAttendeeId,
   isRegistering,
   playerNames,
@@ -78,6 +80,7 @@ export function MatchDrawerContainer({
         labelledBy="match-drawer-title"
         panelClassName="h-full w-full max-w-320 overflow-y-auto border-l border-(--line) bg-(--bg-main) p-8 text-(--text-primary) shadow-[-18px_0_48px_#0005] max-[600px]:max-w-full max-[600px]:border-l-0 max-[600px]:p-5 [&>h2]:mb-2.25"
       >
+        {notice && <p role="alert" className="mb-4 text-sm text-(--text-secondary)">{notice}</p>}
         {renderMatchDetailsContent({
           match,
           isFull,

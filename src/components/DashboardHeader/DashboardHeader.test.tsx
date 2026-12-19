@@ -17,7 +17,7 @@ function renderHeader(unreadDiscussionCount = 0) {
       <DashboardHeader
         organization="Les Panthères"
         organizationMemberCount={8}
-        activeView="matches"
+        activeView="home"
         avatarLabel="AM"
         isSignedIn
         canShareInvite
@@ -34,14 +34,14 @@ describe("DashboardHeader", () => {
   it("affiche les onglets et transmet la navigation", () => {
     const { onNavigate } = renderHeader();
 
-    expect(screen.getByRole("tab", { name: "Matchs" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Accueil" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    fireEvent.click(screen.getByRole("tab", { name: "En direct" }));
-    expect(onNavigate).toHaveBeenCalledWith("live");
-    fireEvent.click(screen.getByRole("tab", { name: "Discussions" }));
-    expect(onNavigate).toHaveBeenCalledWith("discussions");
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.queryByRole("tab", { name: "En direct" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Profil" }));
+    expect(onNavigate).toHaveBeenCalledWith("profile");
     fireEvent.click(screen.getByRole("tab", { name: /Club/ }));
     expect(onNavigate).toHaveBeenCalledWith("organization");
   });
@@ -90,15 +90,13 @@ describe("DashboardHeader", () => {
     renderHeader(2);
 
     const discussionsTab = screen.getByRole("tab", {
-      name: "Discussions, messages non lus",
+      name: "Club, 8 membres, messages non lus",
     });
     const unreadDot = discussionsTab.querySelector("span[aria-hidden='true']");
     expect(unreadDot).toHaveClass(
-      "relative",
-      "-top-0.5",
       "rounded-full",
-      "bg-(--team-a-red)",
+      "bg-(--team-b-blue)",
     );
-    expect(unreadDot?.previousElementSibling).toHaveTextContent("Discussions");
+    expect(unreadDot?.previousElementSibling).toHaveTextContent("Club");
   });
 });

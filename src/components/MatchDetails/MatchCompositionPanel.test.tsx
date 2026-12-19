@@ -45,8 +45,8 @@ describe("MatchCompositionPanel", () => {
     const onStartMatch = vi.fn();
     const { container } = render(<MatchCompositionPanel match={match} onStartMatch={onStartMatch} />);
     expect(await screen.findByRole("heading", { name: "Composition du match" })).toBeInTheDocument();
-    expect(container.querySelectorAll(".match-team-player--red")).toHaveLength(2);
-    expect(container.querySelectorAll(".match-team-player--blue")).toHaveLength(2);
+    expect(container.querySelectorAll(".team-player-card--red")).toHaveLength(2);
+    expect(container.querySelectorAll(".team-player-card--blue")).toHaveLength(2);
     expect(screen.queryByText(/Composition [12]/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Voter/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();

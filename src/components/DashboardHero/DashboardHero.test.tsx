@@ -15,7 +15,7 @@ describe("DashboardHero", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "Ton équipe. Ton terrain." }),
+      screen.getByRole("heading", { name: "Les matchs du club" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("LES PANTHÈRES · 2 MATCHS AU PROGRAMME"),
@@ -35,7 +35,7 @@ describe("DashboardHero", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "Ton équipe. Ton collectif." }),
+      screen.getByRole("heading", { name: "L’effectif du club" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Créer un match" }),

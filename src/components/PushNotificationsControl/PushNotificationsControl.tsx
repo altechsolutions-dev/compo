@@ -27,7 +27,11 @@ function decodeVapidKey(value: string) {
   return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 }
 
-export function PushNotificationsControl() {
+export function PushNotificationsControl({
+  variant = "settings",
+}: {
+  variant?: "settings" | "banner";
+}) {
   const { session } = useAuthContext();
   const [subscription, setSubscription] = useState<PushSubscription | null>(
     null,
@@ -35,6 +39,10 @@ export function PushNotificationsControl() {
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("");
   const [notice, setNotice] = useState("");
+  const [checking, setChecking] = useState(true);
+  const [permission, setPermission] = useState<NotificationPermission>(
+    typeof Notification === "undefined" ? "default" : Notification.permission,
+  );
   const vapidPublicKey = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY;
   const supported =
     typeof window !== "undefined" &&
@@ -45,14 +53,37 @@ export function PushNotificationsControl() {
   useEffect(() => {
     if (!supported) return;
     let active = true;
-    void navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
-      .then((current) => {
-        if (active) setSubscription(current);
-      })
-      .catch(() => undefined);
+    async function refreshSubscription() {
+      try {
+        const registration = await waitWithTimeout(
+          navigator.serviceWorker.getRegistration(),
+          "Impossible de vérifier le service de notifications. Réessayez.",
+        );
+        const current = registration
+          ? await waitWithTimeout(
+              registration.pushManager.getSubscription(),
+              "Impossible de vérifier l’abonnement aux notifications. Réessayez.",
+            )
+          : null;
+        if (active) {
+          setSubscription(current);
+          setPermission(Notification.permission);
+        }
+      } catch (error) {
+        if (active) {
+          setNotice(
+            `Impossible de vérifier les notifications : ${error instanceof Error ? error.message : "erreur inconnue"}`,
+          );
+        }
+      } finally {
+        if (active) setChecking(false);
+      }
+    }
+    void refreshSubscription();
+    window.addEventListener("focus", refreshSubscription);
     return () => {
       active = false;
+      window.removeEventListener("focus", refreshSubscription);
     };
   }, [supported]);
 
@@ -90,8 +121,8 @@ export function PushNotificationsControl() {
     setPhase("Préparation du service worker…");
     setNotice("");
     try {
-      const registration = await getPushRegistration();
-      if (subscription) {
+      if (subscription && Notification.permission === "granted") {
+        await getPushRegistration();
         setPhase("Désactivation sur cet appareil…");
         await waitWithTimeout(
           subscription.unsubscribe(),
@@ -106,25 +137,29 @@ export function PushNotificationsControl() {
         setNotice("Notifications désactivées sur cet appareil.");
       } else {
         setPhase("Autorisez les notifications dans la fenêtre du navigateur…");
-        const permission = await waitWithTimeout(
+        const requestedPermission = await waitWithTimeout(
           Notification.requestPermission(),
           "La demande d’autorisation a expiré. Vérifiez la fenêtre ou les réglages de notifications du navigateur.",
           60_000,
         );
-        if (permission !== "granted") {
+        setPermission(requestedPermission);
+        if (requestedPermission !== "granted") {
           setNotice(
             "Autorisez les notifications dans les réglages du navigateur.",
           );
           return;
         }
+        const registration = await getPushRegistration();
         setPhase("Création de l’abonnement push…");
-        const created = await waitWithTimeout(
-          registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: decodeVapidKey(vapidPublicKey),
-          }),
-          "Le navigateur n’a pas pu créer l’abonnement push. Vérifiez que le site est en HTTPS et réessayez.",
-        );
+        const created =
+          subscription ??
+          await waitWithTimeout(
+            registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: decodeVapidKey(vapidPublicKey),
+            }),
+            "Le navigateur n’a pas pu créer l’abonnement push. Vérifiez que le site est en HTTPS et réessayez.",
+          );
         const keys = created.toJSON().keys;
         if (!keys?.p256dh || !keys.auth) {
           await created.unsubscribe();
@@ -162,39 +197,60 @@ export function PushNotificationsControl() {
     }
   }
 
-  if (!supported) return null;
+  const enabled = Boolean(subscription) && permission === "granted";
+  if (variant === "banner") {
+    if (!session || (supported && checking) || (enabled && !busy)) return null;
+  } else if (!supported) return null;
 
   return (
-    <section className="flex flex-col gap-2 border-b border-(--line) py-5 sm:flex-row sm:items-center sm:justify-between">
+    <section
+      aria-label="Notifications de match"
+      className={
+        variant === "banner"
+          ? "my-4 flex flex-col gap-3 rounded-lg border border-(--line) bg-(--bg-surface) p-4 sm:flex-row sm:items-center sm:justify-between"
+          : "flex flex-col gap-2 border-b border-(--line) py-5 sm:flex-row sm:items-center sm:justify-between"
+      }
+    >
       <div>
         <h2 className="m-0 text-sm font-bold text-(--text-primary)">
-          Alertes de match
+          {variant === "banner"
+            ? "Ne manquez pas votre prochain match"
+            : "Alertes de match"}
         </h2>
-        <p className="mb-0 mt-1 text-xs text-(--text-secondary)" role="status">
-          {!session
-            ? "Connectez-vous pour recevoir les notifications sur vos appareils."
-            : !vapidPublicKey
-              ? "La configuration Web Push du serveur est requise."
-              : notice ||
-                phase ||
-                (subscription
-                  ? "Notifications activées sur cet appareil."
-                  : "Recevez les nouveaux matchs et les changements importants.")}
+        <p
+          className={`mb-0 mt-1 text-(--text-secondary) ${variant === "banner" ? "text-sm" : "text-xs"}`}
+          role="status"
+        >
+          {!supported
+            ? "Notifications indisponibles dans ce navigateur. Sur iPhone ou iPad, ajoutez Compo à l’écran d’accueil puis ouvrez l’application."
+            : !session
+              ? "Connectez-vous pour recevoir les notifications sur vos appareils."
+              : !supabase
+                ? "Le service de compte n’est pas configuré pour cette application."
+                : !vapidPublicKey
+                  ? "La configuration Web Push du serveur est requise."
+                  : notice ||
+                    phase ||
+                    (permission === "denied"
+                      ? "Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur, puis revenez ici."
+                      : enabled
+                        ? "Notifications activées sur cet appareil."
+                        : "Recevez les nouveaux matchs et les changements importants.")}
         </p>
       </div>
       <button
-        aria-pressed={Boolean(subscription)}
-        className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[3px] border border-(--line) bg-transparent px-3 text-xs font-semibold text-(--text-primary) disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={!session || !vapidPublicKey || busy}
+        aria-pressed={enabled}
+        className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[3px] border border-(--line) bg-transparent px-3 font-semibold text-(--text-primary) disabled:cursor-not-allowed disabled:opacity-50 ${variant === "banner" ? "min-h-11 text-sm" : "min-h-9 text-xs"}`}
+        disabled={!supported || !supabase || !session || !vapidPublicKey || busy || checking}
         onClick={() => void toggleSubscription()}
         type="button"
       >
-        {subscription ? <BellOff size={15} /> : <Bell size={15} />}
+        {enabled ? <BellOff size={15} /> : <Bell size={15} />}
         {busy
           ? phase.startsWith("Autorisez")
             ? "Autorisation requise…"
             : "Mise à jour…"
-          : subscription
+          : enabled
             ? "Désactiver"
             : "Activer les notifications"}
       </button>

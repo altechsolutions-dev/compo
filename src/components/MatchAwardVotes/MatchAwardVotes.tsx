@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 import { Trophy } from "lucide-react";
 import { supabase } from "../../lib/supabase/supabase";
 import { matchVoteLeader } from "../../lib/matchVoteLeader/matchVoteLeader";
@@ -178,7 +179,7 @@ export function MatchAwardVotes({
                       Cliquez pour voter ou changer votre choix.
                     </p>
                   </div>
-                  {leader && <p className="mb-4 text-sm font-semibold text-(--text-primary)">En tête provisoirement : {playerNames[leader] ?? "Joueur"}</p>}
+                  {leader && <p className="mb-4 text-sm font-semibold text-(--text-primary)">En tête provisoirement : <PlayerCard playerId={leader} name={playerNames[leader] ?? "Joueur"} /></p>}
                   <div
                     aria-label={`Participation au vote ${activeCategory.label}`}
                     aria-valuemax={poll.eligible_voter_count}

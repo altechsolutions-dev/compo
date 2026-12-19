@@ -171,7 +171,7 @@ export function MatchList({
   );
 }
 
-function FinishedMatchCard({
+export function FinishedMatchCard({
   match,
   onOpen,
   featured = false,

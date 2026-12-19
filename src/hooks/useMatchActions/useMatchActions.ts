@@ -837,17 +837,44 @@ export function useMatchActions({
       return;
     }
 
+    const client = supabase;
+    const optimisticGoal: MatchGoal = {
+      id: crypto.randomUUID(),
+      scorerId,
+      team: teamIndex,
+      elapsedSeconds: getCurrentElapsedSeconds(match),
+      createdAt: new Date().toISOString(),
+      undoable: true,
+      pending: Boolean(client),
+    };
+
     try {
-      let goal: MatchGoal;
-      if (supabase && session) {
-        const { data, error } = await supabase.rpc("record_match_goal", {
+      if (client && !session) throw new Error("Votre session a expiré.");
+      setMatchNotice("");
+      setMatches((current) =>
+        current.map((item) =>
+          item.id === matchId
+            ? {
+                ...item,
+                goals: [
+                  ...(item.goals ?? []).map((goal) =>
+                    client ? goal : { ...goal, undoable: false },
+                  ),
+                  optimisticGoal,
+                ],
+              }
+            : item,
+        ),
+      );
+      if (client) {
+        const { data, error } = await client.rpc("record_match_goal", {
           p_match_id: matchId,
           p_scorer_id: scorerId,
         });
-        if (error) throw error;
+        if (error) throw new Error(error.message);
         const row = ((data ?? []) as MatchGoalRow[])[0];
         if (!row) throw new Error("Supabase n’a renvoyé aucun but ajouté.");
-        goal = {
+        const savedGoal: MatchGoal = {
           id: row.id,
           scorerId: row.scorer_id,
           team: row.team === 0 ? 0 : 1,
@@ -855,35 +882,34 @@ export function useMatchActions({
           createdAt: row.created_at,
           undoable: true,
         };
-      } else {
-        const createdAt = new Date();
-        goal = {
-          id: crypto.randomUUID(),
-          scorerId,
-          team: teamIndex,
-          elapsedSeconds: getCurrentElapsedSeconds(match),
-          createdAt: createdAt.toISOString(),
-          undoable: true,
-        };
+        setMatches((current) =>
+          current.map((item) => {
+            if (item.id !== matchId) return item;
+            const goals = item.goals ?? [];
+            const addedIndex = goals.findIndex((goal) => goal.id === optimisticGoal.id);
+            if (addedIndex < 0) return item;
+            const hasLaterConfirmedGoal = goals
+              .slice(addedIndex + 1)
+              .some((goal) => !goal.pending);
+            return {
+              ...item,
+              goals: goals.map((goal, index) =>
+                index === addedIndex
+                  ? { ...savedGoal, undoable: !hasLaterConfirmedGoal }
+                  : index < addedIndex ? { ...goal, undoable: false } : goal,
+              ),
+            };
+          }),
+        );
       }
+    } catch (error) {
       setMatches((current) =>
         current.map((item) =>
           item.id === matchId
-            ? {
-                ...item,
-                goals: [
-                  ...(item.goals ?? []).map((existingGoal) => ({
-                    ...existingGoal,
-                    undoable: false,
-                  })),
-                  goal,
-                ],
-              }
+            ? { ...item, goals: item.goals?.filter((goal) => goal.id !== optimisticGoal.id) }
             : item,
         ),
       );
-      setMatchNotice("");
-    } catch (error) {
       setMatchNotice(
         `Impossible d’ajouter le but : ${error instanceof Error ? error.message : "erreur inconnue"}`,
       );
@@ -895,7 +921,7 @@ export function useMatchActions({
     if (
       !match ||
       (match.status !== "in_progress" && match.status !== "paused") ||
-      !(match.goals ?? []).some((goal) => goal.id === goalId)
+      !(match.goals ?? []).some((goal) => goal.id === goalId && !goal.pending)
     ) {
       return;
     }

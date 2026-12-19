@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowLeftRight, Check, Pencil, Shirt, X } from "lucide-react";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 
 export type LiveMatchCompositionOptions = {
   teams: [string[], string[]];
@@ -109,7 +110,7 @@ function LiveMatchCompositionView({
           </button>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="player-card-teams gap-3.5">
         {([1, 0] as const).map((teamIndex) => {
           const teamPlayers = teams[teamIndex];
           const isRedTeam = teamIndex === 0;
@@ -136,18 +137,18 @@ function LiveMatchCompositionView({
                       aria-label={
                         isEditing
                           ? `Sélectionner ${playerNames[id] ?? "Joueur"} dans l'équipe ${isRedTeam ? "rouge" : "bleue"}`
-                          : undefined
+                          : playerNames[id] ?? "Joueur"
                       }
                       aria-pressed={
                         isEditing && selectedPlayers[teamIndex] === id
                       }
-                      className={`mb-1.5 flex min-h-9 w-full items-center justify-between gap-1.5 overflow-hidden rounded-sm border px-2 py-1.5 text-left text-xs font-semibold transition-colors ${isRedTeam ? (selectedPlayers[teamIndex] === id ? "border-(--team-a-red) bg-(--team-a-red)/20 text-(--team-a-red)" : "border-(--team-a-red)/25 bg-(--team-a-red)/5 text-(--team-a-red) hover:brightness-110") : selectedPlayers[teamIndex] === id ? "border-(--team-b-blue) bg-(--team-b-blue)/20 text-(--team-b-blue)" : "border-(--team-b-blue)/25 bg-(--team-b-blue)/5 text-(--team-b-blue) hover:brightness-110"}`}
+                      className={`team-player-card ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"} mb-1.5 flex min-h-9 w-full items-center justify-between gap-1.5 overflow-hidden rounded-sm border px-2 py-1.5 text-left text-xs font-semibold transition-colors`}
                       disabled={!isEditing}
                       onClick={() => selectPlayer(teamIndex, id)}
                       type="button"
                     >
                       <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                        {playerNames[id] ?? "Joueur"}
+                        <PlayerCard playerId={id} name={playerNames[id] ?? "Joueur"} />
                       </span>
                       <span
                         aria-hidden="true"
@@ -165,7 +166,7 @@ function LiveMatchCompositionView({
           );
         })}
         {isEditing && (
-          <div className="col-span-full mt-4 w-full border-t border-(--line) pt-4">
+          <div className="player-card-teams__full mt-4 w-full border-t border-(--line) pt-4">
             <p className="mb-3 text-center text-xs text-(--text-primary)">
               Cochez un joueur dans chaque équipe
             </p>

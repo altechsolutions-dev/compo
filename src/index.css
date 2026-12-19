@@ -2,17 +2,17 @@
 
 :root {
   --font-sans: "DM Sans", sans-serif;
-  --bg-main: #23252f;
-  --bg-surface: #292c36;
-  --bg-elevated: #30333f;
+  --bg-main: #121518;
+  --bg-surface: #1b1f23;
+  --bg-elevated: #252b30;
   --team-a-red: #ff3b4e;
-  --team-a-glow: rgba(255, 59, 78, 0.5);
-  --team-b-blue: #00c7d5;
-  --team-b-glow: rgba(0, 229, 255, 0.5);
+  --team-a-glow: transparent;
+  --team-b-blue: #63c8ce;
+  --team-b-glow: transparent;
   --status-success: #00e676;
   --text-primary: #ffffff;
-  --text-secondary: #a8a9b3;
-  --border-neutral: #494c58;
+  --text-secondary: #b0b8bf;
+  --border-neutral: #343c43;
 
   --ink: var(--text-primary);
   --muted: var(--text-secondary);
@@ -59,11 +59,7 @@ body {
     14px/1.5 "DM Sans",
     sans-serif;
   background-color: var(--bg-main);
-  background-image: radial-gradient(
-    rgba(73, 76, 88, 0.28) 0.65px,
-    transparent 0.65px
-  );
-  background-size: 19px 19px;
+  background-image: none;
 }
 
 h1,
@@ -78,6 +74,108 @@ h6 {
 button,
 input {
   font-family: inherit;
+}
+
+.main-nav [aria-selected="true"] {
+  color: var(--team-b-blue);
+}
+.home-matches {
+  display: grid;
+  gap: 2rem;
+  padding-block: 1.5rem 2.5rem;
+}
+.home-featured {
+  display: grid;
+  gap: 1.5rem;
+}
+.home-matches h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.home-empty {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  color: var(--text-secondary);
+}
+.home-following {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.home-following li {
+  border-bottom: 1px solid var(--line);
+}
+.home-following button, .home-live button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 64px;
+  width: 100%;
+  padding: 1rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.home-following button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-following strong, .home-following strong + span {
+  display: block;
+}
+.home-following strong + span {
+  margin-top: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.home-live button {
+  flex-wrap: wrap;
+  padding: 1rem;
+  border: 1px solid var(--team-b-blue);
+  border-radius: 0.75rem;
+}
+.club-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+.club-toolbar button, .club-toolbar a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+}
+.club-toolbar [aria-pressed="true"] {
+  border-color: var(--team-b-blue);
+  color: var(--ink);
+}
+@media (min-width: 800px) {
+  .home-featured {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (pointer: coarse) {
+  button:not([role="switch"]) {
+    min-height: 44px;
+  }
+  .dashboard-content :is(.text-xs, .text-\[10px\], .text-\[11px\]) {
+    font-size: 0.8125rem;
+  }
 }
 :focus-visible {
   outline: 2px solid var(--accent);

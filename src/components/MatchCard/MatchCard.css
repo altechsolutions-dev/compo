@@ -3,21 +3,8 @@
     cursor: pointer;
   }
 
-  @keyframes match-complete-glow {
-    0%,
-    100% {
-      box-shadow: 0 0 0 1px rgba(0, 199, 213, 0.28);
-    }
-    50% {
-      box-shadow:
-        0 0 0 1px rgba(0, 199, 213, 0.6),
-        0 0 22px rgba(0, 199, 213, 0.16);
-    }
-  }
-
   .match-full-card {
     border-left-width: 3px;
-    animation: match-complete-glow 2.4s ease-in-out infinite;
   }
 
   .match-full-label {
@@ -39,7 +26,7 @@
   }
 
   .match-card__attendees.is-expanded {
-    max-height: 2.5rem;
+    max-height: none;
     margin-top: 0.75rem;
     opacity: 1;
   }

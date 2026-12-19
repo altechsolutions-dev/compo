@@ -94,7 +94,7 @@
       gap: 0;
       padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--line);
-      background: rgba(35, 37, 47, 0.96);
+      background: var(--bg-main);
       box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.27);
       backdrop-filter: blur(16px);
     }
@@ -157,7 +157,8 @@
 }
 
 @media (min-width: 681px) and (max-width: 1024px),
-  (orientation: landscape) and (min-width: 1025px) and (max-width: 1366px) {
+  (orientation: landscape) and (min-width: 1025px) and (max-width: 1366px),
+  (display-mode: standalone) and (min-width: 681px) {
   .dashboard-header {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 1.25rem;
@@ -176,7 +177,8 @@
   }
 }
 
-@media (min-width: 681px) and (max-width: 1024px) {
+@media (min-width: 681px) and (max-width: 1024px),
+  (display-mode: standalone) {
   .dashboard-header .main-nav {
     position: fixed;
     z-index: 50;
@@ -190,7 +192,7 @@
     gap: 0;
     padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
-    background: rgba(35, 37, 47, 0.96);
+    background: var(--bg-main);
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.27);
     backdrop-filter: blur(16px);
   }
@@ -233,7 +235,7 @@
     gap: 0;
     padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
-    background: rgba(35, 37, 47, 0.96);
+    background: var(--bg-main);
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.27);
     backdrop-filter: blur(16px);
   }

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { LogOut, Share2, UserMinus, X } from "lucide-react";
 import { Drawer } from "../Drawer/Drawer";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
+import { PlayerStatistics } from "../PlayerCard/PlayerStatistics";
 import { useDrawerTransition } from "../../hooks/useDrawerTransition/useDrawerTransition";
 import type { OrganizationMember, OrganizationPlayerStats } from "../../types";
 import "./OrganizationRoster.css";
@@ -121,16 +123,10 @@ export function OrganizationRoster({
               }}
               type="button"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-(--bg-elevated) text-xs font-bold text-(--text-secondary)">
-                {member.display_name
-                  .split(" ")
-                  .map((part) => part[0])
-                  .join("")}
-              </span>
               <span className="min-w-0 flex-1 text-left">
                 <span className="flex min-w-0 items-center gap-2">
                   <strong className="min-w-0 truncate text-sm font-semibold text-(--text-primary)">
-                    {member.display_name}
+                    <PlayerCard playerId={member.user_id} name={member.display_name} rating={playerStats.find((stats) => stats.user_id === member.user_id)?.overall_rating} />
                   </strong>
                   {member.user_id === currentUserId && (
                     <small className="shrink-0 text-[10px] font-normal text-(--text-secondary)">
@@ -186,10 +182,11 @@ export function OrganizationRoster({
                 <div className="min-w-0">
                   <p className="drawer-eyebrow mb-1.5">FICHE JOUEUR</p>
                   <h2
+                    aria-label={selectedMember.display_name}
                     className="drawer-title mb-0 overflow-hidden text-ellipsis"
                     id="organization-player-drawer-title"
                   >
-                    {selectedMember.display_name}
+                    <PlayerCard playerId={selectedMember.user_id} name={selectedMember.display_name} rating={selectedStats?.overall_rating} />
                   </h2>
                   <p className="mt-1 text-xs text-(--text-secondary)">
                     {selectedMember.is_guest
@@ -210,36 +207,8 @@ export function OrganizationRoster({
               </button>
             </div>
             <section aria-label="Statistiques du joueur">
-              <div className="mb-6 border-b border-(--line) pb-5">
-                <p className="drawer-eyebrow mb-2">NOTE GLOBALE</p>
-                <p className="m-0 text-5xl font-semibold text-(--text-primary)">
-                  {selectedStats?.overall_rating ?? "—"}
-                </p>
-              </div>
               <h3 className="mb-3 text-sm font-semibold">Statistiques</h3>
-              <dl className="grid grid-cols-2 gap-px border border-(--line) bg-(--line)">
-                {[
-                  ["Matchs joués", selectedStats?.matches_played],
-                  ["Victoires", selectedStats?.wins],
-                  ["Nuls", selectedStats?.draws],
-                  ["Défaites", selectedStats?.losses],
-                  ["Homme du match", selectedStats?.man_of_the_match_count],
-                  ["Meilleur buteur", selectedStats?.best_scorer_count],
-                  ["Meilleur défenseur", selectedStats?.best_defender_count],
-                  ["Meilleur gardien", selectedStats?.best_goalkeeper_count],
-                  ["Buts", selectedStats?.goals],
-                ].map(([label, value]) => (
-                  <div className="bg-(--bg-main) p-3.5" key={label}>
-                    <dt className="text-[10px] text-(--text-secondary)">
-                      {label}
-                    </dt>
-                    <dd className="mb-0 mt-1 text-lg font-semibold">
-                      {value ?? "—"}
-                    </dd>
-                  </div>
-                ))}
-                <div aria-hidden="true" className="bg-(--bg-main) p-3.5" />
-              </dl>
+              <PlayerStatistics stats={selectedStats} />
             </section>
             {((canManageMembers && !selectedMember.is_guest) ||
               (canLeave && selectedMember.user_id === currentUserId)) && (

@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import type { MatchGoal } from "../../types";
 
 type MatchScoreboardProps = {
@@ -12,6 +13,15 @@ function formatClock(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function GoalActionHint() {
+  return (
+    <span className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md border border-(--line) bg-(--bg-elevated) px-2.5 py-1.5 text-xs font-semibold leading-tight text-(--text-primary)">
+      <Plus size={14} className="shrink-0" aria-hidden="true" />
+      <span>Ajouter un but</span>
+    </span>
+  );
 }
 
 export function MatchScoreboard({
@@ -32,7 +42,7 @@ export function MatchScoreboard({
       {onSelectTeam ? (
         <button
           aria-label="Ajouter un but à l’équipe bleue"
-          className="live-match-score-team--blue flex min-w-0 cursor-pointer flex-col justify-center border-0 bg-linear-to-r from-(--team-b-blue)/15 to-transparent px-10 py-5 text-left text-inherit transition hover:brightness-125 focus-visible:z-10 max-[380px]:px-3"
+          className="live-match-score-team--blue flex min-w-0 cursor-pointer flex-col items-start justify-center border-0 bg-linear-to-r from-(--team-b-blue)/15 to-transparent px-3 py-5 text-left text-inherit transition hover:brightness-125 focus-visible:z-10 sm:px-6 lg:px-10"
           onClick={() => onSelectTeam(1)}
           type="button"
         >
@@ -45,6 +55,7 @@ export function MatchScoreboard({
           >
             {blueScore}
           </strong>
+          {!compact && <GoalActionHint />}
         </button>
       ) : (
         <div className="live-match-score-team--blue flex min-w-0 flex-col justify-center bg-linear-to-r from-(--team-b-blue)/15 to-transparent px-10 py-5 max-[380px]:px-3">
@@ -83,7 +94,7 @@ export function MatchScoreboard({
       {onSelectTeam ? (
         <button
           aria-label="Ajouter un but à l’équipe rouge"
-          className="live-match-score-team--red flex min-w-0 cursor-pointer flex-col items-end justify-center border-0 bg-linear-to-l from-(--team-a-red)/15 to-transparent px-10 py-5 text-right text-inherit transition hover:brightness-125 focus-visible:z-10 max-[380px]:px-3"
+          className="live-match-score-team--red flex min-w-0 cursor-pointer flex-col items-end justify-center border-0 bg-linear-to-l from-(--team-a-red)/15 to-transparent px-3 py-5 text-right text-inherit transition hover:brightness-125 focus-visible:z-10 sm:px-6 lg:px-10"
           onClick={() => onSelectTeam(0)}
           type="button"
         >
@@ -96,6 +107,7 @@ export function MatchScoreboard({
           >
             {redScore}
           </strong>
+          {!compact && <GoalActionHint />}
         </button>
       ) : (
         <div className="live-match-score-team--red flex min-w-0 flex-col items-end justify-center bg-linear-to-l from-(--team-a-red)/15 to-transparent px-10 py-5 text-right max-[380px]:px-3">

@@ -60,3 +60,21 @@
     }
   }
 }
+
+.match-drawer-backdrop {
+  z-index: 45;
+}
+
+.match-drawer-panel {
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+/* Keep workspace tabs accessible without covering the drawer's scroll area. */
+@media (max-width: 1024px),
+  (orientation: landscape) and (max-width: 1366px),
+  (display-mode: standalone) {
+  body:has(.main-nav) .match-drawer-backdrop {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}

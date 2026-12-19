@@ -1,5 +1,6 @@
 import { Goal, X } from "lucide-react";
 import type { MatchGoal } from "../../types";
+import { PlayerCard } from "../PlayerCard/PlayerCard";
 
 type MatchGoalTimelineProps = {
   goals: MatchGoal[];
@@ -41,29 +42,35 @@ export function MatchGoalTimeline({
 
         return (
           <li
-            className={`flex items-center gap-3 rounded-sm bg-linear-to-r to-transparent px-2 py-4 ${isRedTeam ? "from-(--team-a-red)/10" : "from-(--team-b-blue)/10"}`}
+            className={`team-player-card flex flex-wrap items-center gap-3 rounded-sm px-2 py-4 ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"}`}
             key={goal.id}
           >
             <span
-              className={`grid size-9 shrink-0 place-items-center rounded-full ${isRedTeam ? "bg-(--team-a-red)/10 text-(--team-a-red)" : "bg-(--team-b-blue)/10 text-(--team-b-blue)"}`}
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-(--bg-elevated) text-(--text-secondary)"
             >
               <Goal aria-hidden="true" size={16} />
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="shrink-0">
               <strong className="block truncate text-xs text-(--text-primary)">
-                {playerName}
+                <PlayerCard playerId={goal.scorerId} name={playerName} />
               </strong>
               <span className="sr-only">
                 Équipe {isRedTeam ? "rouge" : "bleue"}
               </span>
             </span>
-            <time className="font-mono text-xs tabular-nums text-(--text-secondary)">
+            <time className="ml-auto font-mono text-xs tabular-nums text-(--text-secondary)">
               {formatClock(goal.elapsedSeconds)}
             </time>
+            {goal.pending && (
+              <span className="text-xs text-(--text-secondary)" role="status">
+                Enregistrement…
+              </span>
+            )}
             {onRemoveGoal && (
               <button
                 aria-label={`Supprimer le but de ${playerName}`}
-                className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-(--line) bg-(--bg-elevated) text-(--text-secondary) transition-colors hover:border-(--team-a-red) hover:text-(--team-a-red) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--team-a-red)"
+                className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-(--line) bg-(--bg-elevated) text-(--text-secondary) transition-colors hover:border-(--team-a-red) hover:text-(--team-a-red) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--team-a-red) disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={goal.pending}
                 onClick={() => onRemoveGoal(goal.id)}
                 title="Supprimer ce but"
                 type="button"
