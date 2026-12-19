@@ -129,6 +129,9 @@ describe("LiveMatchPage", () => {
       const picker = await screen.findByRole("dialog", {
         name: "Qui a marqué pour l’équipe bleue ?",
       });
+      const scorerCard = within(picker).getByRole("button", { name: "But de Théo Bernard" });
+      expect(scorerCard.querySelector(".player-card--square")).toHaveTextContent("Théo Bernard");
+      expect(scorerCard.querySelector("button")).toBeNull();
       expect(context.onRecordGoal).not.toHaveBeenCalled();
       fireEvent.click(
         within(picker).getByRole("button", { name: "But de Théo Bernard" }),

@@ -601,14 +601,7 @@ export function LiveMatchPage({
                             }}
                             type="button"
                           >
-                            <span className="min-w-0 wrap-break-word max-[1023px]:whitespace-normal">
-                              <PlayerCard playerId={playerId} name={playerName} />
-                            </span>
-                            <Goal
-                              aria-hidden="true"
-                              className="shrink-0"
-                              size={17}
-                            />
+                            <PlayerCard playerId={playerId} name={playerName} square />
                           </button>
                         </li>
                       );
