@@ -469,3 +469,9 @@
   width: clamp(2.5rem, 8dvh, 4.5rem);
   font-size: clamp(1.5rem, 5dvh, 2.5rem);
 }
+
+.live-match-goal-player .player-card__name {
+  font-size: clamp(1.125rem, 3dvh, 1.75rem);
+  line-height: 1.2;
+  font-weight: 700;
+}
