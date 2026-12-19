@@ -32,23 +32,28 @@
     padding: 1.5rem;
   }
 
+  .live-match-action-drawer--goal-picker {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .live-match-goal-picker__header,
+  .live-match-goal-picker__team > h3 {
+    flex-shrink: 0;
+  }
+
+  .live-match-goal-picker__teams {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
   @media (max-width: 1023px) {
     .live-match-action-drawer--goal-picker {
-      display: flex;
-      flex-direction: column;
       width: 100%;
       border-left: 0;
       padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem
         max(1.25rem, env(safe-area-inset-bottom));
-    }
-
-    .live-match-goal-picker__header {
-      flex: 0 0 auto;
-    }
-
-    .live-match-goal-picker__teams {
-      flex: 1 1 auto;
-      grid-template-rows: minmax(0, 1fr);
     }
 
     .live-match-goal-picker__team {

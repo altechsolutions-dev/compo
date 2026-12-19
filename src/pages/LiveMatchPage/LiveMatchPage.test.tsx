@@ -704,7 +704,7 @@ describe("LiveMatchPage", () => {
         }),
       ).not.toBeInTheDocument(),
     );
-    expect(document.body.style.overflow).toBe("");
+    await waitFor(() => expect(document.body.style.overflow).toBe(""));
   });
 
   it("demande confirmation avant de réinitialiser le match sélectionné", async () => {

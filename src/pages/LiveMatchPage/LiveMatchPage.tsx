@@ -590,7 +590,7 @@ export function LiveMatchPage({
                       const playerName =
                         context.playerNames[playerId] ?? "Joueur";
                       return (
-                        <li className="flex min-h-0 flex-1" key={playerId}>
+                        <li className="flex min-h-0 grow shrink-0" key={playerId}>
                           <button
                             aria-label={`But de ${playerName}`}
                             className={`team-player-card live-match-goal-player flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-md px-3 text-left text-sm font-semibold transition-colors ${isRedTeam ? "team-player-card--red" : "team-player-card--blue"}`}
