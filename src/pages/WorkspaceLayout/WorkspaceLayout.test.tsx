@@ -12,6 +12,11 @@ import { WorkspaceLayout } from "./WorkspaceLayout";
 import type { WorkspaceRouteContext } from "./WorkspaceRouteContext";
 
 vi.mock("../../lib/supabase/supabase", () => ({ supabase: null }));
+vi.mock("../../components/PushNotificationsControl/PushNotificationsControl", () => ({
+  PushNotificationsControl: ({ variant }: { variant?: string }) => (
+    <section aria-label="Notifications de match">{variant}</section>
+  ),
+}));
 vi.mock("../../hooks/useAuth/AuthContext", () => ({
   useAuthContext: () => ({
     session: null,
@@ -78,6 +83,14 @@ beforeEach(() => {
 });
 
 describe("WorkspaceLayout et navigation des drawers", () => {
+  it("garde le bandeau d’activation sur chaque onglet", () => {
+    renderWorkspace();
+    for (const tab of ["Accueil", "Club", "Profil"]) {
+      fireEvent.click(screen.getByRole("tab", { name: new RegExp(tab) }));
+      expect(screen.getByRole("region", { name: "Notifications de match" })).toHaveTextContent("banner");
+    }
+  });
+
   it.each(["Ouvrir le match", "Nouveau match"])(
     "ferme le drawer « %s » en changeant d’onglet sans le rouvrir au retour",
     async (action) => {

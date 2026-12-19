@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModalManager } from "../../components/ModalManager/ModalManager";
 import { WorkspaceMatchDrawer } from "../../containers/WorkspaceMatchDrawer/WorkspaceMatchDrawer";
 import { PlayerRatingsContext } from "../../components/PlayerCard/PlayerRatingsContext";
+import { PushNotificationsControl } from "../../components/PushNotificationsControl/PushNotificationsControl";
 import type { DashboardView } from "../../components/DashboardHero/DashboardHero";
 import { useMatchActions } from "../../hooks/useMatchActions/useMatchActions";
 import { useMatches } from "../../hooks/useMatches/useMatches";
@@ -693,6 +694,7 @@ export function WorkspaceLayout() {
     <>
       <PlayerRatingsContext value={playerRatings}>
         <DashboardLayout {...layout}>
+          <PushNotificationsControl variant="banner" />
           {playerStatsNotice && location.pathname !== "/app/club" && location.pathname !== "/app/profile" && (
             <p role="alert" className="my-4 text-sm text-(--text-secondary)">{playerStatsNotice}</p>
           )}
