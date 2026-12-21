@@ -5,6 +5,7 @@ import { PlayerCard } from "../PlayerCard/PlayerCard";
 import { PlayerStatistics } from "../PlayerCard/PlayerStatistics";
 import { useDrawerTransition } from "../../hooks/useDrawerTransition/useDrawerTransition";
 import type { OrganizationMember, OrganizationPlayerStats } from "../../types";
+import { playerOverallRating } from "../../lib/playerRating/playerOverallRating";
 import "./OrganizationRoster.css";
 
 export type OrganizationRosterProps = {
@@ -126,7 +127,11 @@ export function OrganizationRoster({
               <span className="min-w-0 flex-1 text-left">
                 <span className="flex min-w-0 items-center gap-2">
                   <strong className="min-w-0 truncate text-sm font-semibold text-(--text-primary)">
-                    <PlayerCard playerId={member.user_id} name={member.display_name} rating={playerStats.find((stats) => stats.user_id === member.user_id)?.overall_rating} />
+                    <PlayerCard
+                      playerId={member.user_id}
+                      name={member.display_name}
+                      rating={playerOverallRating(playerStats.find((stats) => stats.user_id === member.user_id))}
+                    />
                   </strong>
                   {member.user_id === currentUserId && (
                     <small className="shrink-0 text-[10px] font-normal text-(--text-secondary)">
@@ -186,7 +191,11 @@ export function OrganizationRoster({
                     className="drawer-title mb-0 overflow-hidden text-ellipsis"
                     id="organization-player-drawer-title"
                   >
-                    <PlayerCard playerId={selectedMember.user_id} name={selectedMember.display_name} rating={selectedStats?.overall_rating} />
+                    <PlayerCard
+                      playerId={selectedMember.user_id}
+                      name={selectedMember.display_name}
+                      rating={playerOverallRating(selectedStats)}
+                    />
                   </h2>
                   <p className="mt-1 text-xs text-(--text-secondary)">
                     {selectedMember.is_guest

@@ -36,7 +36,26 @@ describe("ProfilePage", () => {
   it("annonce une erreur sans inventer de note ni de compteurs", () => {
     renderProfile({ playerStatsNotice: "Impossible de charger les statistiques." });
     expect(screen.getByRole("alert")).toHaveTextContent("Impossible de charger");
-    expect(screen.getByLabelText("Note globale : indisponible")).toHaveTextContent("—");
+    expect(screen.getByLabelText("Note globale : indisponible")).toHaveTextContent("-");
     expect(screen.getAllByRole("definition").every((entry) => entry.textContent === "—")).toBe(true);
+  });
+
+  it("affiche un tiret pour un joueur sans match joué", () => {
+    renderProfile({
+      playerStats: [{
+        user_id: "me",
+        overall_rating: 51,
+        matches_played: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        man_of_the_match_count: 0,
+        best_scorer_count: 0,
+        best_defender_count: 0,
+        best_goalkeeper_count: 0,
+        goals: 0,
+      }],
+    });
+    expect(screen.getByLabelText("Note globale : indisponible")).toHaveTextContent("-");
   });
 });

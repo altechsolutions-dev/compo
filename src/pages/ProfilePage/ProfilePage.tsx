@@ -3,6 +3,7 @@ import { PlayerCard } from "../../components/PlayerCard/PlayerCard";
 import { PlayerStatistics } from "../../components/PlayerCard/PlayerStatistics";
 import { OrganizationRequired } from "../../components/OrganizationRequired/OrganizationRequired";
 import type { WorkspaceRouteContext } from "../WorkspaceLayout/WorkspaceRouteContext";
+import { playerOverallRating } from "../../lib/playerRating/playerOverallRating";
 
 export function ProfilePage() {
   const context = useOutletContext<WorkspaceRouteContext>();
@@ -21,7 +22,7 @@ export function ProfilePage() {
       {context.playerStatsNotice && <p role="alert">{context.playerStatsNotice}</p>}
       {context.isLoadingPlayerStats ? <p role="status">Chargement de votre fiche…</p> : member ? (
         <>
-          <PlayerCard playerId={member.user_id} name={member.display_name} rating={stats?.overall_rating} large />
+          <PlayerCard playerId={member.user_id} name={member.display_name} rating={playerOverallRating(stats)} large />
           <h2 className="mt-8 text-lg font-semibold">Mes statistiques</h2>
           <PlayerStatistics stats={stats} />
           {!stats && context.isSynchronized && !context.playerStatsNotice && (

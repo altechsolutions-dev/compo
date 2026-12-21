@@ -157,7 +157,9 @@ export function WorkspaceLayout() {
   );
   const playerRatings = Object.fromEntries(
     supabase
-      ? playerStats.map((stats) => [stats.user_id, stats.overall_rating])
+      ? playerStats
+          .filter((stats) => stats.matches_played > 0)
+          .map((stats) => [stats.user_id, stats.overall_rating])
       : players.map((player) => [player.id, playerRating(player)]),
   );
 

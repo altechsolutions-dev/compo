@@ -14,14 +14,17 @@ export function PlayerCard({
   name: string;
   large?: boolean;
   square?: boolean;
-  rating?: number;
+  rating?: number | null;
   action?: ReactNode;
 }) {
   const ratings = useContext(PlayerRatingsContext);
+  const resolvedRating = rating !== undefined
+    ? rating
+    : ratings[playerId];
   return (
     <span className={`player-card${large ? " player-card--large" : square ? " player-card--square" : ""}${action ? " player-card--actionable" : ""}`}>
-      <span className="player-card__rating" aria-label={`Note globale : ${rating ?? ratings[playerId] ?? "indisponible"}`}>
-        {rating ?? ratings[playerId] ?? "—"}
+      <span className="player-card__rating" aria-label={`Note globale : ${typeof resolvedRating === "number" ? resolvedRating : "indisponible"}`}>
+        {typeof resolvedRating === "number" ? resolvedRating : "-"}
       </span>
       <span className="player-card__name" title={name}>{name}</span>
       {action && <span className="player-card__action">{action}</span>}
