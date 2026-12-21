@@ -59,7 +59,7 @@ function renderLivePage(
     onRemoveGoal: vi.fn(),
     onStartMatch: vi.fn(),
     onSaveScheduledMatchTeams: vi.fn().mockResolvedValue(true),
-    onSetMatchState: vi.fn(),
+    onSetMatchState: vi.fn().mockResolvedValue(true),
     onSwapPlayers: vi.fn(),
   } as unknown as WorkspaceRouteContext;
   const view = render(
@@ -717,6 +717,7 @@ describe("LiveMatchPage", () => {
     const resetDialog = await screen.findByRole("alertdialog", {
       name: "Réinitialiser ce match ?",
     });
+
     expect(resetDialog).toHaveTextContent("tous les buts seront effacés");
     expect(resetDialog).toHaveTextContent("statistiques joueurs");
 
@@ -729,6 +730,19 @@ describe("LiveMatchPage", () => {
     await waitFor(() =>
       expect(context.onResetMatch).toHaveBeenCalledWith("match-live"),
     );
+  });
+
+  it("maintient la confirmation ouverte pendant l’enregistrement et en cas d’échec", async () => {
+    const { context } = renderLivePage();
+    let resolve!: (success: boolean) => void;
+    vi.mocked(context.onSetMatchState).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    fireEvent.click(screen.getByRole("button", { name: "Siffler la fin" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Siffler la fin du match ?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmer la fin" }));
+    expect(within(dialog).getByRole("button", { name: "Enregistrement…" })).toBeDisabled();
+    await act(async () => resolve(false));
+    expect(within(dialog).getByRole("button", { name: "Confirmer la fin" })).toBeEnabled();
+    expect(dialog).toBeInTheDocument();
   });
 
   it("garde les actions de saisie disponibles pendant la pause", async () => {

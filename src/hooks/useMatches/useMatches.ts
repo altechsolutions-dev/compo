@@ -38,7 +38,7 @@ type UseMatchesOptions = {
   isLiveView?: boolean;
 };
 
-function retainLocalGoalChanges(
+function retainLocalMatchChanges(
   loaded: MatchSlot[],
   current: MatchSlot[],
   snapshot: MatchSlot[],
@@ -46,8 +46,8 @@ function retainLocalGoalChanges(
   return loaded.map((match) => {
     const local = current.find((item) => item.id === match.id);
     const previous = snapshot.find((item) => item.id === match.id);
-    // A snapshot must not overwrite goals changed since its request started.
-    return local && (local.goals !== previous?.goals || local.goals?.some((goal) => goal.pending))
+    // A stale snapshot must not undo any locally confirmed match action.
+    return local && (local !== previous || local.goals?.some((goal) => goal.pending))
       ? local
       : match;
   });
@@ -131,7 +131,9 @@ export function useMatches({
               ),
             }),
           );
-        setMatches((current) => retainLocalGoalChanges(loadedMatches, current, snapshot));
+        setMatches((current) => requestLoadedScope === scope
+          ? retainLocalMatchChanges(loadedMatches, current, snapshot)
+          : loadedMatches);
         setSelectedMatchId((current) =>
           loadedMatches.some((match) => match.id === current)
             ? current
@@ -183,7 +185,7 @@ export function useMatches({
                 })),
               }),
             );
-          setMatches((current) => retainLocalGoalChanges(loadedMatches, current, snapshot));
+          setMatches((current) => retainLocalMatchChanges(loadedMatches, current, snapshot));
           setSelectedMatchId((current) =>
             loadedMatches.some((match) => match.id === current)
               ? current

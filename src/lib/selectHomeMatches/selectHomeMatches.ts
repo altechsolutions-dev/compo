@@ -1,12 +1,11 @@
 import type { MatchSlot } from "../../types";
 
-export function selectHomeMatches(matches: MatchSlot[], now = new Date()) {
+export function selectHomeMatches(matches: MatchSlot[]) {
   const chronological = [...matches].sort((a, b) =>
     `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`),
   );
   const upcoming = chronological.filter((match) =>
-    (!match.status || match.status === "scheduled") &&
-    new Date(`${match.date}T${match.time}`).getTime() >= now.getTime(),
+    !match.status || match.status === "scheduled",
   );
   return {
     next: upcoming[0],

@@ -46,7 +46,7 @@ export type WorkspaceRouteContext = {
     matchId: string,
     teams: [string[], string[]],
   ) => Promise<boolean>;
-  onSetMatchState: (matchId: string, action: MatchStateAction) => void;
+  onSetMatchState: (matchId: string, action: MatchStateAction) => Promise<boolean>;
   onResetMatch: (matchId: string) => Promise<boolean>;
   onRecordGoal: (matchId: string, scorerId: string) => void;
   onRemoveGoal: (matchId: string, goalId: string) => void;

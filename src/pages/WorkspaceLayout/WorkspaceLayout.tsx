@@ -636,15 +636,13 @@ export function WorkspaceLayout() {
       return started;
     },
     onSaveScheduledMatchTeams: saveScheduledMatchTeams,
-    onSetMatchState: (matchId, action) => {
-      void (async () => {
-        const updated = await setMatchState(matchId, action);
-        if (!updated || action !== "finish") return;
-
+    onSetMatchState: async (matchId, action) => {
+      const updated = await setMatchState(matchId, action);
+      if (updated && action === "finish") {
         void notifyMatchEvent("match_finished", matchId);
         navigate(`/app/club?match=${encodeURIComponent(matchId)}`);
-
-      })();
+      }
+      return updated;
     },
     onResetMatch: (matchId) => resetMatch(matchId),
     onRecordGoal: (matchId, scorerId) => void recordGoal(matchId, scorerId),

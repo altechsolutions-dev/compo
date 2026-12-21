@@ -224,6 +224,133 @@ describe("buts optimistes", () => {
       expect.stringContaining("Votre session a expiré"),
     );
   });
+
+  it("attend le but confirmé avant de terminer le match", async () => {
+    const goal = deferred<GoalResponse>();
+    rpc.mockReturnValueOnce(goal.promise).mockResolvedValueOnce({
+      data: [{ status: "finished", started_at: null, elapsed_seconds: 45 }],
+      error: null,
+    });
+    const { result, getMatches } = setup([match], { session });
+    const pendingGoal = result.current.recordGoal(match.id, "alex");
+    const pendingFinish = result.current.setMatchState(match.id, "finish");
+    expect(rpc).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      goal.resolve({ data: [savedGoal], error: null });
+      await pendingGoal;
+      expect(await pendingFinish).toBe(true);
+    });
+    expect(rpc).toHaveBeenLastCalledWith("set_match_state", {
+      p_match_id: match.id, p_action: "finish",
+    });
+    expect(getMatches()[0]).toMatchObject({
+      status: "finished", goals: [{ id: "server-goal", team: 0 }],
+    });
+  });
+
+  it("ne termine pas le match si un but en cours échoue", async () => {
+    const goal = deferred<GoalResponse>();
+    rpc.mockReturnValueOnce(goal.promise);
+    const { result, props } = setup([match], { session });
+    const pendingGoal = result.current.recordGoal(match.id, "alex");
+    const pendingFinish = result.current.setMatchState(match.id, "finish");
+    await act(async () => {
+      goal.resolve({ data: null, error: new Error("Connexion interrompue") });
+      await pendingGoal;
+      expect(await pendingFinish).toBe(false);
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(props.setMatchNotice).toHaveBeenLastCalledWith(
+      expect.stringContaining("Une action n’a pas été enregistrée"),
+    );
+  });
+
+  it("attend une pause en cours avant de terminer", async () => {
+    const pause = deferred<{
+      data: { status: string; started_at: null; elapsed_seconds: number }[];
+      error: null;
+    }>();
+    rpc.mockReturnValueOnce(pause.promise).mockResolvedValueOnce({
+      data: [{ status: "finished", started_at: null, elapsed_seconds: 45 }],
+      error: null,
+    });
+    const { result, getMatches } = setup([match], { session });
+    const pendingPause = result.current.setMatchState(match.id, "pause");
+    const pendingFinish = result.current.setMatchState(match.id, "finish");
+    expect(rpc).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      pause.resolve({ data: [{ status: "paused", started_at: null, elapsed_seconds: 45 }], error: null });
+      await pendingPause;
+      expect(await pendingFinish).toBe(true);
+    });
+    expect(getMatches()[0].status).toBe("finished");
+  });
+
+  it("attend l’échange avant de saisir un but pour la nouvelle équipe", async () => {
+    const swap = deferred<{ data: { team_a: string[]; team_b: string[] }[]; error: null }>();
+    rpc.mockReturnValueOnce(swap.promise);
+    const { result, getMatches, rerenderMatches, props } = setup([match], { session });
+    const pendingSwap = result.current.swapPlayers(match.id, "alex", "sam");
+    expect(await result.current.recordGoal(match.id, "alex")).toBe(false);
+    expect(props.setMatchNotice).toHaveBeenLastCalledWith(expect.stringContaining("Patientez"));
+    await act(async () => {
+      swap.resolve({ data: [{ team_a: ["sam"], team_b: ["alex"] }], error: null });
+      await pendingSwap;
+    });
+    rerenderMatches();
+    rpc.mockResolvedValueOnce({ data: [{ ...savedGoal, team: 1 }], error: null });
+    await act(() => result.current.recordGoal(match.id, "alex"));
+    expect(getMatches()[0].goals?.[0]).toMatchObject({ scorerId: "alex", team: 1 });
+  });
+
+  it("conserve l’équipe et le but après échange puis clôture côté serveur", async () => {
+    const stored = { status: "in_progress", team_a: ["alex"], team_b: ["sam"], goals: [] as typeof savedGoal[] };
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "swap_match_teams") {
+        stored.team_a = ["sam"];
+        stored.team_b = ["alex"];
+        return { data: [{ team_a: stored.team_a, team_b: stored.team_b }], error: null };
+      }
+      if (name === "record_match_goal") {
+        stored.goals.push({ ...savedGoal, team: 1 });
+        return { data: stored.goals, error: null };
+      }
+      if (name === "set_match_state") {
+        stored.status = "finished";
+        return { data: [{ status: stored.status, started_at: null, elapsed_seconds: 45 }], error: null };
+      }
+      throw new Error(`Unexpected RPC: ${name}`);
+    });
+    const { result, getMatches, rerenderMatches } = setup([match], { session });
+    await act(() => result.current.swapPlayers(match.id, "alex", "sam"));
+    rerenderMatches();
+    await act(() => result.current.recordGoal(match.id, "alex"));
+    rerenderMatches();
+    await act(() => result.current.setMatchState(match.id, "finish"));
+    expect(stored).toMatchObject({
+      status: "finished", team_a: ["sam"], team_b: ["alex"],
+      goals: [{ scorer_id: "alex", team: 1 }],
+    });
+    expect(getMatches()[0]).toMatchObject({
+      status: "finished", teams: [["sam"], ["alex"]],
+      goals: [{ scorerId: "alex", team: 1 }],
+    });
+  });
+
+  it("ne lance ni ne termine ni n’échange localement sans session Supabase", async () => {
+    const { result, getMatches, props } = setup([match]);
+    await act(() => result.current.setMatchState(match.id, "finish"));
+    await act(() => result.current.swapPlayers(match.id, "alex", "sam"));
+    expect(getMatches()[0]).toMatchObject({ status: "in_progress", teams: [["alex"], ["sam"]] });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(props.setMatchNotice).toHaveBeenLastCalledWith(expect.stringContaining("Votre session a expiré"));
+
+    const scheduled = { ...match, status: "scheduled" as const };
+    const start = setup([scheduled]);
+    await act(() => start.result.current.startMatch(match.id, [["alex"], ["sam"]]));
+    expect(start.getMatches()[0].status).toBe("scheduled");
+    expect(start.props.setMatchNotice).toHaveBeenLastCalledWith(expect.stringContaining("Votre session a expiré"));
+  });
 });
 
 describe("useMatchActions", () => {

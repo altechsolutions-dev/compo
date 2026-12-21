@@ -43,6 +43,16 @@ describe("Parcours mobile Accueil / Club / Profil", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(3);
   });
 
+  it("affiche les matchs programmés passés par ordre chronologique", () => {
+    localStorage.setItem("compo-matches", JSON.stringify([
+      next,
+      { ...next, id: "past", venue: "Terrain passé", date: "2020-06-12" },
+    ]));
+    openWorkspace();
+    expect(screen.getByRole("region", { name: "Prochain match" })).toHaveTextContent("Terrain passé");
+    expect(screen.getByRole("region", { name: "Les matchs suivants" })).toHaveTextContent("Prochain terrain");
+  });
+
   it("ouvre Club sur l’effectif, réserve l’historique aux matchs terminés et ouvre le profil", async () => {
     openWorkspace();
     fireEvent.click(screen.getByRole("tab", { name: /Club/ }));

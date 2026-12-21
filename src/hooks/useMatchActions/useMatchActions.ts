@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { FormEvent } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -121,6 +122,39 @@ export function useMatchActions({
   closeMatchDialog,
   showMatchesView,
 }: UseMatchActionsOptions) {
+  const pendingMatchActions = useRef(new Map<string, Set<Promise<boolean>>>());
+  const swappingMatches = useRef(new Set<string>());
+  const finishingMatches = useRef(new Set<string>());
+  const resettingMatches = useRef(new Set<string>());
+
+  function trackMatchAction(
+    matchId: string,
+    action: () => Promise<boolean>,
+    isSwap = false,
+  ): Promise<boolean> {
+    const pending = pendingMatchActions.current.get(matchId);
+    if (
+      finishingMatches.current.has(matchId) ||
+      resettingMatches.current.has(matchId) ||
+      swappingMatches.current.has(matchId) ||
+      (isSwap && pending?.size)
+    ) {
+      setMatchNotice("Patientez pendant l’enregistrement des actions du match.");
+      return Promise.resolve(false);
+    }
+    if (isSwap) swappingMatches.current.add(matchId);
+    const actions = pending ?? new Set<Promise<boolean>>();
+    pendingMatchActions.current.set(matchId, actions);
+    const promise = action();
+    actions.add(promise);
+    const cleanup = () => {
+      actions.delete(promise);
+      if (!actions.size) pendingMatchActions.current.delete(matchId);
+      if (isSwap) swappingMatches.current.delete(matchId);
+    };
+    void promise.then(cleanup, cleanup);
+    return promise;
+  }
   async function registerForMatch(matchId: string) {
     const matchToRegister = matches.find((match) => match.id === matchId);
     if (!matchToRegister || matchRegistering) return;
@@ -624,13 +658,14 @@ export function useMatchActions({
     try {
       let startedAt = new Date().toISOString();
       let savedTeams = teams;
-      if (supabase && session) {
+      if (supabase && !session) throw new Error("Votre session a expiré.");
+      if (supabase) {
         const { data, error } = await supabase.rpc("start_match", {
           p_match_id: matchId,
           p_team_a: teams[0],
           p_team_b: teams[1],
         });
-        if (error) throw error;
+        if (error) throw new Error(error.message);
         const row = ((data ?? []) as LiveMatchRow[])[0];
         if (!row) throw new Error("Supabase n’a renvoyé aucun match lancé.");
         startedAt = row.started_at;
@@ -732,6 +767,35 @@ export function useMatchActions({
     matchId: string,
     action: MatchStateAction,
   ): Promise<boolean> {
+    if (action !== "finish") {
+      if (finishingMatches.current.has(matchId)) {
+        setMatchNotice("La clôture du match est en cours.");
+        return false;
+      }
+      return trackMatchAction(matchId, () => updateMatchState(matchId, action));
+    }
+    if (resettingMatches.current.has(matchId)) {
+      setMatchNotice("La réinitialisation du match est en cours.");
+      return false;
+    }
+    if (finishingMatches.current.has(matchId)) return false;
+    finishingMatches.current.add(matchId);
+    try {
+      const results = await Promise.all(pendingMatchActions.current.get(matchId) ?? []);
+      if (results.some((success) => !success)) {
+        setMatchNotice("Une action n’a pas été enregistrée. Vérifiez le match avant de le terminer.");
+        return false;
+      }
+      return await updateMatchState(matchId, action);
+    } finally {
+      finishingMatches.current.delete(matchId);
+    }
+  }
+
+  async function updateMatchState(
+    matchId: string,
+    action: MatchStateAction,
+  ): Promise<boolean> {
     const match = matches.find((item) => item.id === matchId);
     const allowed =
       (action === "pause" && match?.status === "in_progress") ||
@@ -745,12 +809,13 @@ export function useMatchActions({
       let startedAt: string | undefined;
       let elapsedSeconds = getCurrentElapsedSeconds(match);
 
-      if (supabase && session) {
+      if (supabase && !session) throw new Error("Votre session a expiré.");
+      if (supabase) {
         const { data, error } = await supabase.rpc("set_match_state", {
           p_match_id: matchId,
           p_action: action,
         });
-        if (error) throw error;
+        if (error) throw new Error(error.message);
         const row = ((data ?? []) as MatchStateRow[])[0];
         if (!row) throw new Error("Supabase n’a renvoyé aucun état de match.");
         status = row.status;
@@ -783,6 +848,14 @@ export function useMatchActions({
   }
 
   async function resetMatch(matchId: string): Promise<boolean> {
+    if (
+      finishingMatches.current.has(matchId) ||
+      resettingMatches.current.has(matchId) ||
+      pendingMatchActions.current.get(matchId)?.size
+    ) {
+      setMatchNotice("Patientez pendant l’enregistrement des actions du match.");
+      return false;
+    }
     const match = matches.find((item) => item.id === matchId);
     if (
       !match ||
@@ -791,6 +864,7 @@ export function useMatchActions({
       return false;
     }
 
+    resettingMatches.current.add(matchId);
     try {
       if (supabase) {
         if (!session) throw new Error("Votre session a expiré.");
@@ -820,10 +894,12 @@ export function useMatchActions({
         `Impossible de réinitialiser le match : ${error instanceof Error ? error.message : "erreur inconnue"}`,
       );
       return false;
+    } finally {
+      resettingMatches.current.delete(matchId);
     }
   }
 
-  async function recordGoal(matchId: string, scorerId: string) {
+  async function recordGoal(matchId: string, scorerId: string): Promise<boolean> {
     const match = matches.find((item) => item.id === matchId);
     const teamIndex = match?.teams?.findIndex((team) =>
       team.includes(scorerId),
@@ -834,7 +910,7 @@ export function useMatchActions({
       (match.status === "in_progress" && !match.startedAt) ||
       (teamIndex !== 0 && teamIndex !== 1)
     ) {
-      return;
+      return false;
     }
 
     const client = supabase;
@@ -902,6 +978,7 @@ export function useMatchActions({
           }),
         );
       }
+      return true;
     } catch (error) {
       setMatches((current) =>
         current.map((item) =>
@@ -913,17 +990,18 @@ export function useMatchActions({
       setMatchNotice(
         `Impossible d’ajouter le but : ${error instanceof Error ? error.message : "erreur inconnue"}`,
       );
+      return false;
     }
   }
 
-  async function removeGoal(matchId: string, goalId: string) {
+  async function removeGoal(matchId: string, goalId: string): Promise<boolean> {
     const match = matches.find((item) => item.id === matchId);
     if (
       !match ||
       (match.status !== "in_progress" && match.status !== "paused") ||
       !(match.goals ?? []).some((goal) => goal.id === goalId && !goal.pending)
     ) {
-      return;
+      return false;
     }
 
     try {
@@ -946,10 +1024,12 @@ export function useMatchActions({
         ),
       );
       setMatchNotice("");
+      return true;
     } catch (error) {
       setMatchNotice(
         `Impossible d’annuler le but : ${error instanceof Error ? error.message : "erreur inconnue"}`,
       );
+      return false;
     }
   }
 
@@ -957,35 +1037,36 @@ export function useMatchActions({
     matchId: string,
     redPlayerId: string,
     bluePlayerId: string,
-  ) {
+  ): Promise<boolean> {
     const match = matches.find((item) => item.id === matchId);
     if (
       (match?.status !== "in_progress" && match?.status !== "paused") ||
       !match.teams
     )
-      return;
+      return false;
     if (
       !match.teams[0].includes(redPlayerId) ||
       !match.teams[1].includes(bluePlayerId) ||
       redPlayerId === bluePlayerId
     )
-      return;
+      return false;
 
     try {
       let nextTeams: [string[], string[]];
-      if (supabase && session) {
+      if (supabase && !session) throw new Error("Votre session a expiré.");
+      if (supabase) {
         const { data, error } = await supabase.rpc("swap_match_teams", {
           p_match_id: matchId,
           p_red_player_id: redPlayerId,
           p_blue_player_id: bluePlayerId,
         });
-        if (error) throw error;
+        if (error) throw new Error(error.message);
         const row = ((data ?? []) as MatchTeamsRow[])[0];
         if (!row)
           throw new Error("Supabase n’a renvoyé aucune équipe mise à jour.");
         nextTeams = [row.team_a, row.team_b];
       } else {
-        nextTeams = [...match.teams] as [string[], string[]];
+        nextTeams = [[...match.teams[0]], [...match.teams[1]]];
         const redIndex = nextTeams[0].indexOf(redPlayerId);
         const blueIndex = nextTeams[1].indexOf(bluePlayerId);
         nextTeams[0][redIndex] = bluePlayerId;
@@ -997,10 +1078,12 @@ export function useMatchActions({
         ),
       );
       setMatchNotice("");
+      return true;
     } catch (error) {
       setMatchNotice(
         `Impossible d’échanger les joueurs : ${error instanceof Error ? error.message : "erreur inconnue"}`,
       );
+      return false;
     }
   }
 
@@ -1016,8 +1099,11 @@ export function useMatchActions({
     saveScheduledMatchTeams,
     setMatchState,
     resetMatch,
-    recordGoal,
-    removeGoal,
-    swapPlayers,
+    recordGoal: (matchId: string, scorerId: string) =>
+      trackMatchAction(matchId, () => recordGoal(matchId, scorerId)),
+    removeGoal: (matchId: string, goalId: string) =>
+      trackMatchAction(matchId, () => removeGoal(matchId, goalId)),
+    swapPlayers: (matchId: string, redPlayerId: string, bluePlayerId: string) =>
+      trackMatchAction(matchId, () => swapPlayers(matchId, redPlayerId, bluePlayerId), true),
   };
 }
