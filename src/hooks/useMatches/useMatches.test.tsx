@@ -209,6 +209,38 @@ describe("useMatches", () => {
     }
   });
 
+  it("ne laisse pas une réponse périmée annuler la clôture ou un échange", async () => {
+    vi.useFakeTimers();
+    const row = {
+      id: "match-1", match_date: "2030-06-17", match_time: "19:30",
+      venue: "Terrain", max_players: 2, attendees: ["user-1", "user-2"],
+      status: "in_progress", started_at: new Date().toISOString(),
+      team_a: ["user-1"], team_b: ["user-2"], goals: [],
+    };
+    type Response = { data: typeof row[]; error: null };
+    let resolveRefresh!: (value: Response) => void;
+    supabaseRpc.mockResolvedValueOnce({ data: [row], error: null })
+      .mockImplementation(() => new Promise<Response>((resolve) => { resolveRefresh = resolve; }));
+    const { result, unmount } = renderHook(() => useMatches({
+      session: { user: { id: "user-1" } } as Session,
+      organizationId: "club", organizationMembers: [],
+    }));
+    try {
+      await act(async () => { await supabaseRpc.mock.results[0].value; });
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      act(() => result.current.setMatches((current) => current.map((match) => ({
+        ...match, status: "finished", teams: [["user-2"], ["user-1"]],
+      }))));
+      await act(async () => { resolveRefresh({ data: [row], error: null }); });
+      expect(result.current.matches[0]).toMatchObject({
+        status: "finished", teams: [["user-2"], ["user-1"]],
+      });
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
   it("rafraîchit les matchs toutes les minutes", async () => {
     vi.useFakeTimers();
     supabaseRpc.mockResolvedValue({

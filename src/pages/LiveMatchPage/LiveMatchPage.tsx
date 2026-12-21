@@ -216,6 +216,7 @@ export function LiveMatchPage({
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [isResettingMatch, setIsResettingMatch] = useState(false);
+  const [isFinishingMatch, setIsFinishingMatch] = useState(false);
   const goalPicker = useDrawerTransition(goalPickerOpen);
   const swapDrawer = useDrawerTransition(swapPickerOpen);
   const finishDrawer = useDrawerTransition(confirmFinish);
@@ -404,6 +405,14 @@ export function LiveMatchPage({
     if (reset) setConfirmReset(false);
   }
 
+  async function finishCurrentMatch() {
+    if (!context || !match || isFinishingMatch) return;
+    setIsFinishingMatch(true);
+    const finished = await context.onSetMatchState(match.id, "finish");
+    setIsFinishingMatch(false);
+    if (finished) setConfirmFinish(false);
+  }
+
   function closeSwapPicker() {
     setRedPlayerToSwap("");
     setBluePlayerToSwap("");
@@ -514,7 +523,7 @@ export function LiveMatchPage({
             aria-label={isLive ? "Mettre en pause" : "Reprendre"}
             className="live-match-toolbar-button cursor-pointer rounded-md border border-(--line) bg-(--bg-elevated) text-xs font-bold text-(--text-primary) transition hover:brightness-110"
             onClick={() =>
-              context.onSetMatchState(match.id, isLive ? "pause" : "resume")
+              void context.onSetMatchState(match.id, isLive ? "pause" : "resume")
             }
             type="button"
           >
@@ -649,6 +658,11 @@ export function LiveMatchPage({
             les équipes seront conservés. Les statistiques joueurs de ce match
             ne seront pas comptabilisées.
           </p>
+          {context.matchNotice && (
+            <p className="my-3 text-sm text-(--team-a-red)" role="alert">
+              {context.matchNotice}
+            </p>
+          )}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button
               className="min-h-12 cursor-pointer rounded-md border border-(--line) bg-(--bg-elevated) px-3 text-sm font-bold text-(--text-primary)"
@@ -673,7 +687,7 @@ export function LiveMatchPage({
       <Drawer
         mounted={finishDrawer.mounted}
         open={finishDrawer.open}
-        onClose={() => setConfirmFinish(false)}
+        onClose={() => { if (!isFinishingMatch) setConfirmFinish(false); }}
         labelledBy="finish-match-title"
         panelClassName="live-match-action-drawer live-match-action-drawer--confirm"
         backdropClassName="z-50"
@@ -692,6 +706,7 @@ export function LiveMatchPage({
               aria-label="Fermer"
               className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[3px] border border-(--line) bg-transparent text-(--text-secondary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--team-b-blue)"
               onClick={() => setConfirmFinish(false)}
+              disabled={isFinishingMatch}
               type="button"
             >
               <X aria-hidden="true" size={19} />
@@ -700,23 +715,27 @@ export function LiveMatchPage({
           <p className="mb-0 mt-2 text-sm text-(--text-secondary)">
             Le chrono sera arrêté et les actions de jeu désactivées.
           </p>
+          {context.matchNotice && (
+            <p className="my-3 text-sm text-(--team-a-red)" role="alert">
+              {context.matchNotice}
+            </p>
+          )}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button
               className="min-h-12 cursor-pointer rounded-md border border-(--line) bg-(--bg-elevated) px-3 text-sm font-bold text-(--text-primary)"
               onClick={() => setConfirmFinish(false)}
+              disabled={isFinishingMatch}
               type="button"
             >
               Continuer le match
             </button>
             <button
               className="min-h-12 cursor-pointer rounded-md border-0 bg-(--team-a-red) px-3 text-sm font-bold text-(--bg-main)"
-              onClick={() => {
-                context.onSetMatchState(match.id, "finish");
-                setConfirmFinish(false);
-              }}
+              disabled={isFinishingMatch}
+              onClick={() => void finishCurrentMatch()}
               type="button"
             >
-              Confirmer la fin
+              {isFinishingMatch ? "Enregistrement…" : "Confirmer la fin"}
             </button>
           </div>
         </div>
@@ -750,6 +769,11 @@ export function LiveMatchPage({
         <p className="mb-3 text-center text-xs text-(--text-secondary)">
           Choisissez un joueur dans chaque équipe
         </p>
+        {context.matchNotice && (
+          <p className="my-3 text-sm text-(--team-a-red)" role="alert">
+            {context.matchNotice}
+          </p>
+        )}
         <div className="player-card-teams gap-3.5">
           {([1, 0] as const).map((team) => {
             const isRedTeam = team === 0;
@@ -802,7 +826,7 @@ export function LiveMatchPage({
         </div>
       </Drawer>
 
-      {context.matchNotice && (
+      {context.matchNotice && !confirmFinish && !confirmReset && !swapPickerOpen && (
         <p className="my-3 text-sm text-(--team-a-red)" role="alert">
           {context.matchNotice}
         </p>
