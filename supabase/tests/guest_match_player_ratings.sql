@@ -20,6 +20,7 @@ begin
   from generate_series(1, 3) i;
   insert into public.organization_members(organization_id, user_id, display_name, role)
   values (other_club, ids[1], 'Other club player', 'owner');
+  update public.players set matches_played = 1 where organization_id = club and user_id = ids[1];
   update public.players set overall_rating = 82 where organization_id = club and user_id = ids[1];
   update public.players set overall_rating = 63 where organization_id = other_club and user_id = ids[1];
   insert into public.players(organization_id, user_id, display_name, is_guest, overall_rating)
@@ -49,8 +50,8 @@ begin
     'Notes must come from the match club, not another club';
   assert not exists (select 1 from public.get_guest_match_player_ratings(token) where user_id = ids[3]),
     'A non-participant must not be exposed';
-  assert (select overall_rating from public.get_guest_match_player_ratings(token) where user_id = guest_id) = 74,
-    'Persistent guests must retain their current club rating';
+  assert (select overall_rating from public.get_guest_match_player_ratings(token) where user_id = guest_id) is null,
+    'Persistent guests with no recorded match must not expose the base rating';
   delete from public.players where organization_id = club and user_id = guest_id;
   assert exists (
     select 1 from public.get_guest_match_player_ratings(token)

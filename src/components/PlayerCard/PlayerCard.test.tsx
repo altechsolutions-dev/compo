@@ -16,6 +16,6 @@ describe("PlayerCard", () => {
 
   it("ne fabrique pas une note pour un joueur sans fiche", () => {
     render(<PlayerCard playerId="unknown" name="Joueur sans fiche" large />);
-    expect(screen.getByLabelText("Note globale : indisponible")).toHaveTextContent("—");
+    expect(screen.getByLabelText("Note globale : indisponible")).toHaveTextContent("-");
   });
 });

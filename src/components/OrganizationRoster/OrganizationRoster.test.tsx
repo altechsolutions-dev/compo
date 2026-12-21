@@ -25,6 +25,39 @@ const playerStats: OrganizationPlayerStats[] = [
 ];
 
 describe("OrganizationRoster", () => {
+  it("affiche un tiret pour un joueur sans match joué", () => {
+    render(
+      <OrganizationRoster
+        organization="Les Panthères"
+        members={members}
+        playerStats={[
+          playerStats[0],
+          {
+            ...playerStats[0],
+            user_id: "player-2",
+            overall_rating: 51,
+            matches_played: 0,
+          },
+        ]}
+        playerStatsNotice=""
+        currentUserId="player-1"
+        canInvite
+        canLeave={false}
+        isCurrentUserOwner
+        isLeaving={false}
+        leaveNotice=""
+        canManageMembers={false}
+        removingMemberId={null}
+        removeMemberNotice=""
+        onInvite={vi.fn()}
+        onLeave={vi.fn().mockResolvedValue(true)}
+        onRemoveMember={vi.fn().mockResolvedValue(true)}
+      />,
+    );
+
+    expect(screen.getByLabelText("Note globale : indisponible")).toHaveTextContent("-");
+  });
+
   it("affiche la note des joueurs et révèle leurs statistiques dans le drawer", async () => {
     render(
       <OrganizationRoster
